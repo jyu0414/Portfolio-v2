@@ -1,4 +1,3 @@
-import { defineNuxtPlugin } from '#app'
 
 /**
  * v-reveal: scroll-linked reveal for list items (Tier 1, DESIGN.md §3.5).

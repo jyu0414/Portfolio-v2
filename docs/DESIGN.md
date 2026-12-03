@@ -24,15 +24,21 @@
 
 ## 2. 技術構成
 
-- **Nuxt 3.0.0-rc.3**（SSR有効）+ TypeScript。※RC版である点は §7 参照
-- **Tailwind CSS 3**（@nuxtjs/tailwindcss）。カラーパレットはデフォルトを**完全上書き**
+- **Nuxt 4**（SSR有効）+ TypeScript、**Node.js 24 LTS**（`.nvmrc` / `package.json` の `engines`）。
+  2026-12 に Nuxt 3.0.0-rc.3 / Node 22 から移行（移行時の注意は §7）
+- ディレクトリは Nuxt 3 互換の旧構成（ルート直下に `pages/` `components/` 等）のまま。
+  Nuxt 4 は `app/` が無ければこの構成を自動判別する。`app/` へ移す場合は一括で行うこと
+- **Tailwind CSS 3.4**（@nuxtjs/tailwindcss 6）。カラーパレットはデフォルトを**完全上書き**。
+  エントリ CSS は `nuxt.config.ts` の `tailwindcss.cssPath` で `assets/styles/main.css` を指定
+  （指定しないと module 既定の CSS が別途注入され、base/utilities が二重になる）。
+  Tailwind 4 への移行は設定方式が CSS ベースに変わるため別作業
 - **コンテンツ**: portfolio-cms（Firebase製ヘッドレスCMS、`composables/newt/index.ts`）
   → **Newt からの移行は完了済み**（§5・§6）。Newt CMS への依存は撤去済み
 - **フォント**: Adobe Fonts（Typekit kit `idj6pes`）の ten-mincho-text。
   `plugins/index.js` の `$adobeFonts` で各ページ `onMounted` 時にロード
-- アイコン: FontAwesome（solid/brands/regular）
+- アイコン: FontAwesome 7（solid/brands。`plugins/fontawesome.ts` で使用アイコンのみ登録）
 - SEO: nuxt-jsonld（Person schema）、ページ毎の useHead、OGP画像は `public/ogp.png`
-- 計測: vue-gtag（`plugins/analytics.client.ts`）
+- 計測: vue-gtag 3（`plugins/analytics.client.ts`。`createGtag` + `pageTracker.router` でページ遷移を計測）
 
 ## 3. デザイン原則（このサイトの「テイスト」の定義）
 
@@ -261,7 +267,8 @@ Newt 終了（2026年10月）前に実施済み。実装は
 
 | 項目 | 状態 | 方針 |
 |---|---|---|
-| Nuxt 3.0.0-rc.3 | RC版のまま。Node 22 でビルド可 | 安定版への更新は大工事（useHead/hid周り等が変わる）。CMS移行完了後に別プロジェクトとして検討 |
+| Nuxt 4 移行（2026-12 完了） | Nuxt 4 + Node 24 でビルド・全ページ表示・JA/EN・計測を確認済み | 移行で踏んだ点: ① `composables/newt/` 等のサブディレクトリは自動インポートされない → `imports.dirs` で指定 ② `.d.ts` からの import は `import type` 必須（バンドラが解決しようとして失敗） ③ head の `hid` は廃止 → `key` ④ SSR のリクエストヘッダーは `useRequestHeaders()` ⑤ `defineNuxtConfig` は import 不要 |
+| データ取得 | 各コンポーネントの setup で `await fetch*()` を直接呼ぶ | 本文は `<client-only>` 内なのでクライアントでのみ実行され、実害はない。SSR 化（§4・§9）する際は `useAsyncData` に置き換えること |
 | `<client-only>` ラッパー | 本文がSSRされずSEO的に不利（metaはSSRされる） | 意図的（§4）。外す場合は locale 設計とセット |
 | meta description | 全ページに日英連結の長文を重複記述 | 実害は小さい。整理するなら検索結果表示を確認しながら |
 | `.output` コミット運用 | ビルド成果物をリポジトリにコミットしてデプロイ | ソース変更のPRには含めない。デプロイ時に `npm run build` で再生成（[過去の経緯](https://github.com/jyu0414/Portfolio-v2/pull/1)） |
@@ -275,7 +282,7 @@ Newt 終了（2026年10月）前に実施済み。実装は
 - 動的演出・3D を含む変更（§3.5）ではさらに: `prefers-reduced-motion: reduce`
   での静止フォールバック、WebGL 無効時の degradation、CLS が出ないこと、
   Lighthouse Performance 90 以上の維持
-- `npm run build` が通ること（Node 22）
+- `npm run build` が通ること（Node 24）
 - 検証の実例: [PR #1](https://github.com/jyu0414/Portfolio-v2/pull/1)（2026-07 デザイン細部磨き込み）
 
 ## 9. 今後のロードマップ
@@ -283,5 +290,5 @@ Newt 終了（2026年10月）前に実施済み。実装は
 1. **CMS移行**（§6。Newt終了前・最優先）
 2. デザイン細部の継続的磨き込み（§3 の原則内で）
 3. ダイナミック演出の段階導入（§3.5 Phase A → B → C → D）
-4. Nuxt 安定版へのアップグレード検討（CMS移行後）
+4. ~~Nuxt 安定版へのアップグレード~~（2026-12 Nuxt 4 へ移行済み）。次は Tailwind 4 への移行
 5. `<client-only>` 解消と本文SSR化の検討（4とセット）

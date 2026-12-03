@@ -1,19 +1,18 @@
-import { defineNuxtPlugin } from '#app'
-import VueTag from 'vue-gtag'
+import { createGtag } from 'vue-gtag'
 
-// Nuxtプラグインの登録
+// Google Analytics（vue-gtag v3）。v2 の app.use(VueGtag, options, router) から
+// createGtag({ tagId, pageTracker: { router } }) に API が変わった。
 export default defineNuxtPlugin((nuxtApp) => {
-  // ルーター取得
   const router = useRouter()
 
-  // Vue登録
   nuxtApp.vueApp.use(
-    VueTag,
-    {
+    createGtag({
+      tagId: 'G-SVC7S03876',
       appName: 'std9', // サイトの名称
-      pageTrackerScreenviewEnabled: true, // ページトラッキングスクリーンビューを有効
-      config: { id: 'G-SVC7S03876' }
-    },
-    router
+      pageTracker: {
+        router,
+        useScreenview: true // v2 の pageTrackerScreenviewEnabled 相当
+      }
+    })
   )
 })

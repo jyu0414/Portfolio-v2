@@ -37,7 +37,7 @@
 </template>
 
 <script setup lang="ts">
-import { Paper } from '~~/@types/newt'
+import type { Paper } from '~~/@types/newt'
 
 interface Props {
   paper: Paper
