@@ -3,7 +3,7 @@
     <h1>
       <slot name="title" />
     </h1>
-    <div class="md:ml-[80px] lg:ml-[160px]">
+    <div class="md:ml-[48px] lg:ml-[96px]">
       <slot name="content" />
     </div>
   </article>

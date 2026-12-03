@@ -1,22 +1,12 @@
 <template>
   <div>
-    <div class="md:flex" itemscope itemtype="http://schema.org/Person">
+    <div itemscope itemtype="http://schema.org/Person">
+      <index-hero />
+      <client-only>
+        <lazy-index-generative-field class="my-10 md:my-14" />
+      </client-only>
       <index-profile />
-      <div class="w-full md:w-1/4">
-        <img
-          class="rounded-lg md:mt-[160px]"
-          :src="topImage.profileimage.src"
-          itemprop="image"
-          :alt="$localize('佐々木 雄司の写真', 'Portrait of Yuji Sasaki')"
-          width="667"
-          height="1000"
-        />
-      </div>
     </div>
-    <client-only>
-      <lazy-index-generative-field class="my-4" />
-    </client-only>
-    <index-statement />
     <index-biography />
     <client-only>
       <lazy-wavy-rule class="my-10" :seed="13" />
@@ -27,7 +17,6 @@
 </template>
 
 <script setup lang="ts">
-const topImage = await fetchTopImage()
 const { $adobeFonts, $localize } = useNuxtApp()
 useHead({
   title: $localize('佐々木 雄司', 'SASAKI, Yuji'),
