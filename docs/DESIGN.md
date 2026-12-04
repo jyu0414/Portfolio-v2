@@ -283,6 +283,9 @@ Newt 終了（2026年10月）前に実施済み。実装は
   での静止フォールバック、WebGL 無効時の degradation、CLS が出ないこと、
   Lighthouse Performance 90 以上の維持
 - `npm run build` が通ること（Node 24）
+- **デプロイは Cloudflare Pages**（`nuxt generate` 相当の静的出力）。Pages のビルド環境は
+  **Build system version v3** かつ環境変数 **`NODE_VERSION=24`**（Production / Preview 両方）にすること。
+  古い Node（〜18 前半）で動くと Nuxt 4 の CLI が `node:util` の `parseArgs` 不在で落ちる（2026-12 に発生）
 - 検証の実例: [PR #1](https://github.com/jyu0414/Portfolio-v2/pull/1)（2026-07 デザイン細部磨き込み）
 
 ## 9. 今後のロードマップ
