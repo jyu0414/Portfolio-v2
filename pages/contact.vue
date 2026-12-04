@@ -6,12 +6,17 @@
   -->
   <div
     class="contact"
-    :class="{ 'contact--ja': isJa, 'contact--inked': inked, 'contact--flat': flat }"
+    :class="{ 'contact--flat': flat }"
   >
+    <!--
+      このページは CMS を使わないので、静的 HTML に全部入る（骨組みなし。DESIGN.md §3.8）。
+      表示言語は静的 HTML の時点で決まらないため、言語で変わる文字は <loc>、属性はハイドレーション後に付け、
+      言語で変わる組み（見出しの字間）は <html data-locale> で切り替える
+    -->
     <h1 v-if="flat" class="section-heading contact__heading">
-      <span>{{ $localize('連絡', 'Contact') }}</span>
+      <span><loc ja="連絡" en="Contact" /></span>
     </h1>
-    <h1 v-else class="contact__title">{{ $localize('連絡', 'Contact') }}</h1>
+    <h1 v-else class="contact__title"><loc ja="連絡" en="Contact" /></h1>
 
     <div class="contact__mail">
       <div class="contact__plate">
@@ -37,8 +42,8 @@
             type="button"
             class="contact__copy"
             :class="{ 'contact__copy--done': copyState === 'done' }"
-            :aria-label="copyLabel"
-            :title="copyLabel"
+            :aria-label="hydrated ? copyLabel : undefined"
+            :title="hydrated ? copyLabel : undefined"
             data-copy
             @click="copyEmail"
           >
@@ -67,7 +72,7 @@
       <p class="sr-only" role="status" aria-live="polite">{{ copyStatus }}</p>
     </div>
 
-    <ul class="channels" :aria-label="$localize('SNS', 'Social')">
+    <ul class="channels" :aria-label="hydrated ? $localize('SNS', 'Social') : undefined">
       <li
         v-for="(item, index) in channels"
         :key="item.title"
@@ -85,9 +90,9 @@
           }}</span>
           <span class="channels__name">{{ item.title }}</span>
           <span class="channels__arrow" aria-hidden="true">↗</span>
-          <span class="sr-only">{{
-            $localize('（新しいタブで開く）', '(opens in a new tab)')
-          }}</span>
+          <span class="sr-only"
+            ><loc ja="（新しいタブで開く）" en="(opens in a new tab)"
+          /></span>
         </a>
       </li>
     </ul>
@@ -130,8 +135,7 @@ useHead({
   ]
 })
 
-const locale = useLocale()
-const isJa = computed(() => locale.value === 'ja')
+const hydrated = useHydrated()
 /* 見出しを他のページと同じ横組＋引出線にする版（/contact?flat で確認できる） */
 const route = useRoute()
 const flat = computed(() => 'flat' in route.query)
@@ -147,21 +151,12 @@ const channels = [
 ]
 
 /*
- * 入場の合図。書体（Shippori Mincho）が届いてから墨を入れる（上限 1.2 秒。ヒーローと同じ考え方）。
+ * 入場は静的 HTML の時点から CSS で始まる。書体（Shippori Mincho）が届くまでは <html class="fonts-pending">
+ * （server/plugins/first-paint.ts。上限 1.2 秒）で止めておき、字形が途中で入れ替わらないようにする。
+ * ハイドレーションでは DOM がそのまま引き継がれるので、墨入れは途中から始め直さない。
  * inkRun を進めると字と墨の罫の span が作り直され、墨入れがもう一度走る（コピーしたとき）。
  */
-const inked = ref(false)
 const inkRun = ref(0)
-onMounted(() => {
-  const font = document.fonts?.load
-    ? document.fonts.load('1em "Shippori Mincho"', email).catch(() => [])
-    : Promise.resolve([])
-  const cap = new Promise((resolve) => window.setTimeout(resolve, 1200))
-  // 読み込み画面（§3.8）が溶け始めてから墨を入れる
-  Promise.all([Promise.race([font, cap]), whenSiteRevealed()]).then(() => {
-    inked.value = true
-  })
-})
 
 /* ---------- メールアドレスのコピー ---------- */
 const copyState = ref<'idle' | 'done' | 'failed'>('idle')
@@ -261,8 +256,21 @@ onBeforeUnmount(() => window.clearTimeout(copyTimer))
   font-feature-settings: normal;
   white-space: nowrap;
 }
-.contact:not(.contact--ja) .contact__title {
+:root[data-locale='en'] .contact__title {
   letter-spacing: 0.06em;
+}
+/*
+ * 見出しの長さを書体に依らず決めておく（§3.8）。見出しは静的 HTML から出るので、本文書体が届く前は代わりの書体で組まれる。
+ * 縦の長さが書体で変わると、書体の差し替えでメールと SNS が押し下げられる（狭い画面で起きた）。
+ * JA は 2 字 ×（1em ＋ 字間 0.2em）、EN は Shippori Mincho で測った長さ。md 以上は格子の高さに伸びるので要らない
+ */
+@media (max-width: 767px) {
+  .contact__title {
+    height: 2.4em;
+  }
+  :root[data-locale='en'] .contact__title {
+    height: 4.12em;
+  }
 }
 
 /* ---------- メール ---------- */
@@ -514,12 +522,12 @@ onBeforeUnmount(() => window.clearTimeout(copyTimer))
     animation: contact-check 420ms var(--ease-rule) both;
   }
   /* 書体が届くまで開始を保留 */
-  .contact:not(.contact--inked) .contact__ch,
-  .contact:not(.contact--inked) .contact__title,
-  .contact:not(.contact--inked) .contact__line,
-  .contact:not(.contact--inked) .contact__line-ink,
-  .contact:not(.contact--inked) .contact__copy,
-  .contact:not(.contact--inked) .contact__seal {
+  :root.fonts-pending .contact__ch,
+  :root.fonts-pending .contact__title,
+  :root.fonts-pending .contact__line,
+  :root.fonts-pending .contact__line-ink,
+  :root.fonts-pending .contact__copy,
+  :root.fonts-pending .contact__seal {
     animation-play-state: paused;
   }
 }

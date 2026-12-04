@@ -1,11 +1,13 @@
 <template>
-  <div>
+  <!-- 内容は CMS からクライアントで取る。届くまで同じ台帳の組みの骨組みを置く（DESIGN.md §3.8） -->
+  <deferred-content>
     <publications-papers/>
     <publications-patents/>
     <publications-lectures/>
     <publications-publishes/>
     <publications-media/>
-  </div>
+    <template #skeleton><skeleton-publications /></template>
+  </deferred-content>
 </template>
 
 <script setup lang="ts">

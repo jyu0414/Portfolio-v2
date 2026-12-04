@@ -49,15 +49,19 @@ export default defineNuxtPlugin((nuxtApp) => {
   nuxtApp.vueApp.directive('reveal', {
     mounted(el: HTMLElement) {
       el.classList.add('reveal-item')
+      // 静的 HTML から引き継いだ要素（ハイドレーション中）は、すでに見えているので隠し直さない（§3.8）
+      if (nuxtApp.isHydrating) return
       const still =
         window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
         !('IntersectionObserver' in window)
       if (still) el.classList.add(VISIBLE, DONE)
-      // 読み込み画面（§3.8）の下で済ませないよう、紙が溶け始めてから監視する
-      else
-        whenSiteRevealed().then(() => {
-          if (el.isConnected) getObserver().observe(el)
-        })
+      else {
+        // 骨組みの下で内容が見えないまま待っている間（§3.8）は監視を始めず、見えるようになってから始める
+        const waiting = el.closest('.deferred--settling')
+        if (waiting) {
+          waiting.addEventListener('deferred:reveal', () => el.isConnected && getObserver().observe(el), { once: true })
+        } else getObserver().observe(el)
+      }
     },
     unmounted(el: HTMLElement) {
       observer?.unobserve(el)

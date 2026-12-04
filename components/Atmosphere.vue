@@ -37,7 +37,7 @@ let swatchEl: HTMLDivElement | null = null
 let swatchRaf = 0
 let bootTimer = 0
 let unmounted = false
-const BOOT_DELAY_MS = 2400 // 読み込み画面が開いてから起動するまで（ヒーローの氏名・本文の墨入れが済む頃）
+const BOOT_DELAY_MS = 2400 // 内容が出てから起動するまで（ヒーローの氏名・本文の墨入れが済む頃）
 function removeDebug() {
   cancelAnimationFrame(swatchRaf)
   debugEl?.remove()
@@ -166,11 +166,11 @@ onMounted(() => {
   darkQuery.addEventListener('change', onDark)
   motionQuery.addEventListener('change', onMotion)
   /*
-   * 起動（シェーダのコンパイル）は主スレッドを止めるので、読み込み画面（§3.8）が開き、
+   * 起動（シェーダのコンパイル）は主スレッドを止めるので、最初のページの CMS の内容が出て（§3.8）、
    * ヒーローの墨入れがひと通り済んでから行う。データ取得や入場の動きと取り合わないようにするため。
    * それまでは土台の静止画が見えている（キャンバスは最初の一枚が描けてから 1.8 秒で重なる）
    */
-  whenSiteRevealed().then(() => {
+  whenContentReady().then(() => {
     bootTimer = window.setTimeout(() => {
       if (unmounted || atmosphere) return
       boot()

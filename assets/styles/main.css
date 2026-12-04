@@ -467,3 +467,72 @@ main .hero .hero__statement a {
   padding-bottom: 0;
   text-decoration-line: underline;
 }
+
+/*
+ * 静的 HTML の枠の文字（DESIGN.md §3.8、components/Loc.vue）。
+ * <html data-locale> は server/plugins/first-paint.ts が最初に置き、以後は表示言語に追従する。
+ * 属性が無い（JS が動かない）ときは日本語を見せる。
+ */
+.i18n-en {
+  display: none;
+}
+:root[data-locale='en'] .i18n-ja {
+  display: none;
+}
+:root[data-locale='en'] .i18n-en {
+  display: inline;
+}
+/* 言語切替：選ばれていない側を secondary に */
+.lang-btn {
+  transition: color var(--dur-micro) ease;
+}
+:root:not([data-locale='en']) .lang-btn--en,
+:root[data-locale='en'] .lang-btn--ja {
+  color: #adafb8;
+}
+
+/*
+ * 骨組み（スケルトン）＝ 内容の「下書き」（DESIGN.md §3.8）。
+ * 墨を薄く溶いた面（写真・画像の枠）と、文字の行の位置に引いた細い罫だけで組む。動かさない。
+ * 寸法は内容と同じ組み（.hero / .work / .ledger）に乗せ、差し替えで何も動かないようにする。
+ *   .sk-fill  … 面。currentColor の 5%
+ *   .sk-lines … 行。--n 行分の高さに、各行の字面の下に 1px の罫。1行目は字下げ、最終行は短く
+ */
+.sk {
+  --sk-fill: color-mix(in srgb, currentColor 5%, transparent);
+  --sk-rule: color-mix(in srgb, currentColor 15%, transparent);
+}
+.sk-fill {
+  background-color: var(--sk-fill);
+}
+.sk-text {
+  -webkit-text-fill-color: transparent;
+}
+.sk-lines {
+  --n: 3;
+  --lh: 2em;
+  --indent: 2em;
+  --last: 62%;
+  display: block;
+  height: calc(var(--n) * var(--lh));
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0 calc(var(--lh) * 0.74),
+    var(--sk-rule) calc(var(--lh) * 0.74) calc(var(--lh) * 0.74 + 1px),
+    transparent calc(var(--lh) * 0.74 + 1px) var(--lh)
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) var(--indent) 0 / calc(100% - var(--indent)) var(--lh) no-repeat,
+    linear-gradient(#000 0 0) 0 var(--lh) / 100% calc(100% - 2 * var(--lh)) no-repeat,
+    linear-gradient(#000 0 0) 0 100% / var(--last) var(--lh) no-repeat;
+  mask:
+    linear-gradient(#000 0 0) var(--indent) 0 / calc(100% - var(--indent)) var(--lh) no-repeat,
+    linear-gradient(#000 0 0) 0 var(--lh) / 100% calc(100% - 2 * var(--lh)) no-repeat,
+    linear-gradient(#000 0 0) 0 100% / var(--last) var(--lh) no-repeat;
+}
+/* 1 行だけの罫（見出し・日付・補足など） */
+.sk-line {
+  display: block;
+  height: var(--lh, 1.75em);
+  background: linear-gradient(var(--sk-rule) 0 0) 0 74% / 100% 1px no-repeat;
+}

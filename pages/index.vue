@@ -1,5 +1,9 @@
 <template>
-  <div>
+  <!--
+    内容は CMS からクライアントで取る。届くまで同じ組みの骨組み（ヒーロー・目次・プロフィールの頭）を置く（DESIGN.md §3.8）。
+    ヒーローと下の段は一度に差し替える（先に届いた側が後の側を押し下げて動かないように）
+  -->
+  <deferred-content>
     <div itemscope itemtype="http://schema.org/Person">
       <index-hero />
       <!-- 目次：md 未満はここに横一列で。md 以上はサイドバー（app.vue）に入れ子で出す -->
@@ -9,7 +13,8 @@
     <index-biography id="biography" />
     <index-career id="career" />
     <!-- 活動（activity）欄は非表示（2026-07 オーナー指示）。データ取得ごと止めるため描画自体を外す -->
-  </div>
+    <template #skeleton><skeleton-top /></template>
+  </deferred-content>
 </template>
 
 <script setup lang="ts">

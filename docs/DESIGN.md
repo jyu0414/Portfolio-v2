@@ -35,7 +35,7 @@
 - **コンテンツ**: portfolio-cms（Firebase製ヘッドレスCMS、`composables/newt/index.ts`）
   → **Newt からの移行は完了済み**（§5・§6）。Newt CMS への依存は撤去済み
 - **フォント**: Google Fonts の **Shippori Mincho**（400/500/700）。`nuxt.config.ts` の `app.head.link` で preconnect、
-  CSS は `server/plugins/site-loader.ts` が HTML に直接書く（描画を止めない preload。§3.8）
+  CSS は `server/plugins/first-paint.ts` が HTML に直接書く（描画を止めない preload。§3.8）
   （2026-12 に Adobe Fonts の JS 後読みから変更。表示が遅く字形が途中で入れ替わっていた）。
   日本語は unicode-range で分割配信され、使う字の分だけ読み込まれる（トップで約54ファイル・約340KB）。
   @nuxt/fonts での自己ホストも試したが、ビルド時に fonts.google.com のメタデータ取得が必要で、取得できないと書体なしで
@@ -334,38 +334,58 @@ accent は静的な用途（氏名・focus）に予約済みのため、
 - 見出しを他のページと同じ横組＋引出線にした版を `/contact?flat` で確認できる（比較用。採用しないなら消してよい）
 - 連絡先はページ内の定数。**増減はオーナーの確認を取ってから**
 
-### 3.8 読み込み画面（2026-12、`server/plugins/site-loader.ts` + `plugins/site-loader.client.ts`）
+### 3.8 最初の表示：静的な枠と骨組み（2026-12）
 
-本文は `<client-only>`（§4）の中で、データも実行時に CMS から取るため、静的 HTML には景と著作権表示しか入らない。
-以前は初回表示で「著作権表示だけ」→「署名とナビだけ」→本文、と途中の姿が数秒ずつ見えていた
-（オーナー指摘「開いた最初にタイトルと著作権表示だけ出るのが気になる」）。これを紙（ダークは墨）の一枚で覆う。
+本文の CMS データは実行時に取るため、届くまでの数秒をどう見せるかの規定。
+経緯：もとは静的 HTML に著作権表示しか入らず「著作権表示だけ」→「署名とナビだけ」→本文と途中の姿が見えていた
+（オーナー指摘「開いた最初にタイトルと著作権表示だけ出るのが気になる」）。一度は画面全体を覆う読み込み画面
+（中央に署名＋進捗の罫）にしたが、「プログレスで読むと重く見えるので、スケルトンスクリーンとかにして」との指示で撤去した。
+**進捗表示・スピナー・全面を覆う読み込み画面は使わない。**
 
-- **静的 HTML に直接書く**：Nitro の `render:html` で、全ページ（各ページ・200.html・404.html）の `#__nuxt` の前に置き、
-  見た目は head に書いた CSS だけで成り立たせる。外部 CSS・JS・書体を待たず最初の描画から出る。
-  Vue の外なのでハイドレーションの対象にならない。色はライト/ダークとも inline の `prefers-color-scheme` で決まり、違う色が一瞬出ることはない
-- **姿**：画面中央に署名（`/signature.svg` を CSS mask で墨色に）と、その下に幅 7rem・1px の罫。罫は淡い下地の上に墨が左から引かれて進捗を示す
-  （CSS だけでゆっくり 85% まで進む線と、JS の段階〔マウント 40%／データ 75%／書体が揃って引き切る〕の長いほうが見える）。
-  印と罫は 300ms 遅れて淡く現れる（速い読み込みでは何も出ずに本文へ）。朱は使わない。文字は置かない（書体の差し替えが起きるため）
-- **外す条件**：アプリのマウント ＋ ページの非同期 setup（CMS データ。`page:finish`、エラー時も進める）＋ 書体（CSS の到着と使う字の読み込み、上限 1.2 秒）。
-  揃ったら罫を引き切り、紙を 560ms で溶かす。安全弁は JS で 15 秒（slow 4G では作品ページのデータ取得だけで約 9 秒かかるため）、JS が動かない場合も CSS の animation で 18 秒後に消える。`<noscript>` では出さない
-- **入場への受け渡し**：紙が溶け始めた時点で `whenSiteRevealed()`（`composables/siteLoader.ts`）が解決する。ヒーローの下書き線と墨入れ、
-  連絡ページの墨入れ、v-reveal はこれを待って始まる。紙の下にある間は `#__nuxt` 内の CSS アニメーションを一時停止する（署名の一筆書きなど）。
-  紙の下で演出が済んでしまう・二重に動く・跳ぶことがない。紙は固定配置で、外してもレイアウトは動かない
-- **霧と光の起動を遅らせる**：WebGL のシェーダのコンパイルは主スレッドを止めるため、紙が開いてから 2.4 秒後（墨入れが済む頃）に起動する。
-  それまでは CSS の土台が見えている
-- **書体の CSS は描画を止めない読み方**（`preload` → onload で stylesheet）。紙が本文を覆っているので、書体の CSS を待って最初の描画を遅らせる理由がない
-- **reduced-motion**：罫を出さず、印は最初から静止。揃った時点で紙を即座に外す（溶かさない）
-- `/works` `/publications` `/contact` も `nitro.prerender.routes` で事前生成する。本文が `<client-only>` でリンクを辿れず、
-  以前は直接開くと 404.html（SPA の殻）が 404 で返り、読み込み画面の無い殻だった
-- 検証：slow 4G（RTT 150ms・1.6Mbps）＋ CPU 4 倍の Playwright で、390/1440 × ライト/ダークの時系列を撮って確かめた
+- **枠は静的 HTML に入れる**：ヘッダー／サイドバー（署名・ナビ・目次・言語切替）、ページの見出し、フッター、
+  CMS を使わない連絡ページの全体は事前生成の HTML に含め、最初の描画から最終の位置に出す。
+  ハイドレーションでは同じ DOM を引き継ぐので、署名の一筆書きや連絡ページの墨入れは途中から始め直さない
+- **表示言語**：静的 HTML は言語が決まらないまま作られる（事前生成時に Accept-Language が無い）。
+  `server/plugins/first-paint.ts` のインラインスクリプトが描画前に `<html data-locale>` を置き（判定は `useDefaultLocale` の client 側と同じ）、
+  枠の文字は `<loc ja en>`（`components/Loc.vue`）で日英の両方を出して CSS で片方だけ見せる。ハイドレーション後は表示言語の文字だけになる。
+  言語で変わる属性（aria-label など）は `useHydrated()` が true になってから付ける。言語で変わる組み（連絡の見出しの字間、言語切替の色）は
+  `data-locale` のセレクタで書く。**静的 HTML に入る部分で `$localize` を文字・属性・クラスに直接使わないこと**
+  （ハイドレーションの食い違いになり、本番でもコンソールにエラーが出る）。`data-locale` は以後も表示言語に追従する
+- **骨組み（スケルトン）＝ 内容の「下書き」**：CMS の内容は `<deferred-content>`（`components/DeferredContent.vue`）で包む。
+  骨組み（`#skeleton`）は静的 HTML に入り、内容（`<client-only>` 内の `Suspense`）の非同期 setup がすべて済むまで同じ DOM のまま残る。
+  済んだら骨組みは流れから外れて内容の上に重なり、内容は見えないまま書体の到着を待つ（上限 0.8 秒。日本語の書体は使う字の分だけ後から届き、
+  届くと行が組み変わるため、それを見せない）。そのあと骨組みが 360ms で溶け、内容の入場（ヒーローの墨入れ・v-reveal）が始まる
+  （`useDeferredRevealed()` と `deferred:reveal` イベント）。器と骨組みは `display: flow-root` にして、流れから外しても余白の相殺が変わらないようにする
+  - 見た目は、墨を 5% に溶いた面（写真・作品画像の枠、氏名の字の箱）と、文字の行の位置に引いた 15% の細い罫（`.sk-lines` / `.sk-line`、main.css）だけ。
+    段落の1行目は字下げ、最終行は短く。**動かさない**（明滅・シマーなし）。朱は使わない
+  - 寸法は内容と同じ組みに乗せる：ヒーローは `assets/styles/hero.css`、作品は `assets/styles/works.css`（どちらも Hero.vue / Works/List.vue と共有の
+    グローバル CSS に移した。骨組みは静的 HTML に入るため、クライアントでしか読まれないコンポーネントの CSS には置けない）、出版は `.ledger`。
+    ステートメントの行数は今の文章を各幅で測った値（`components/Skeleton/Top.vue`）。文章を大きく書き換えたら測り直すこと
+  - 紹介ページはヒーローと下の段を一つの境界で差し替える（先に届いた側が後の側を押し下げないように）。骨組みは画面の高さ以上にして
+    フッターを画面の外に置き、差し替えで見えている要素が動かない（CLS 0）ようにする
+- **失敗と上限**：取得に失敗したら骨組みを外して静かな一文（「読み込めませんでした。…」）を出す。15 秒たっても届かなければ同じ一文に替え、
+  その後に届けば内容に替わる。JS が途中で止まった場合も CSS の安全弁で 20 秒後に骨組みが消え、`<noscript>` では最初から出さない。骨組みを出したままにしない
+- **書体**：Google Fonts の CSS は描画を止めない読み方（preload → onload で stylesheet）。字形の差し替えが目立つ墨入れは書体を待つ：
+  静的 HTML にある連絡ページの墨入れは `<html class="fonts-pending">`（書体が届くか 1.2 秒で外れる。JS が無ければ付かない）の間だけ止まり、
+  ヒーローは従来どおり自分で書体を待つ（上限 1.2 秒）。静的 HTML の見出しは代わりの書体で先に組まれるので、
+  書体で長さが変わらないよう寸法を決めておく（連絡ページの縦組の見出しは md 未満で高さを固定。差し替えでメールと SNS が押し下げられていた）
+- **霧と光の起動を遅らせる**：WebGL のシェーダのコンパイルは主スレッドを止めるため、最初のページの内容が出てから
+  （`whenContentReady()`、内容の無いページは 8 秒の上限）2.4 秒後に起動する。それまでは CSS の土台が見えている
+- **v-reveal**：静的 HTML から引き継いだ要素（ハイドレーション中に付いたもの）は隠し直さない。サーバーでは何もしない指令（`plugins/reveal.server.ts`）
+- **reduced-motion**：骨組みは溶かさず即座に差し替える。墨入れは従来どおりすべて最初から表示
+- `/works` `/publications` `/contact` も `nitro.prerender.routes` で事前生成する（本文の側からはリンクを辿れないため。
+  以前は直接開くと 404.html〔SPA の殻〕が 404 で返っていた）
+- 検証：slow 4G（RTT 150ms・1.6Mbps）＋ CPU 4 倍の Playwright で、4 ページ × 390/1440 × ライト/ダークの時系列を撮り、
+  差し替え時の CLS とコンソール（ハイドレーションの食い違いを含む）を確かめた
 
 ## 4. 多言語（JA/EN）
 
 - ライブラリ不使用の自前実装。`useLocale()`（useState）+ `$localize(ja, en)`
 - 初期値は accept-language（SSR）/ navigator.language（client）の先頭2文字
-- **`app.vue` の `<client-only>` は意図的**: サーバとクライアントで locale 判定が
-  ズレた場合の hydration mismatch を避けるため header/main を client 描画にしている。
-  SEO とのトレードオフは既知（§7）。外すなら locale 同期の設計から見直すこと
+- **CMS の内容はクライアントで描画する（意図的）**: 以前は `app.vue` の `<client-only>` で header/main ごと client 描画にしていた。
+  2026-12 から枠（ヘッダー・見出し・連絡ページ）は静的 HTML に入れ、locale の食い違いは `<loc>` と `data-locale` で避ける（§3.8）。
+  CMS の内容は `<deferred-content>` の中の `<client-only>` で引き続きクライアント描画（ビルド時に内容を焼き込まない）。
+  SEO とのトレードオフは既知（§7）
 - 日付表示は `$localizedDate`（ja: 2022年6月 / en: Jun 2022）
 
 ## 5. コンテンツ取得
@@ -414,8 +434,8 @@ Newt 終了（2026年10月）前に実施済み。実装は
 | 項目 | 状態 | 方針 |
 |---|---|---|
 | Nuxt 4 移行（2026-12 完了） | Nuxt 4 + Node 24 でビルド・全ページ表示・JA/EN・計測を確認済み | 移行で踏んだ点: ① `composables/newt/` 等のサブディレクトリは自動インポートされない → `imports.dirs` で指定 ② `.d.ts` からの import は `import type` 必須（バンドラが解決しようとして失敗） ③ head の `hid` は廃止 → `key` ④ SSR のリクエストヘッダーは `useRequestHeaders()` ⑤ `defineNuxtConfig` は import 不要 |
-| データ取得 | 各コンポーネントの setup で `await fetch*()` を直接呼ぶ | 本文は `<client-only>` 内なのでクライアントでのみ実行され、実害はない。SSR 化（§4・§9）する際は `useAsyncData` に置き換えること |
-| `<client-only>` ラッパー | 本文がSSRされずSEO的に不利（metaはSSRされる） | 意図的（§4）。外す場合は locale 設計とセット |
+| データ取得 | 各コンポーネントの setup で `await fetch*()` を直接呼ぶ | `<deferred-content>` の `<client-only>` 内なのでクライアントでのみ実行される。**ページ自身の setup では await しない**（作品の一覧は `components/Works/List.vue` に分けた）。SSR 化（§4・§9）する際は `useAsyncData` に置き換えること |
+| `<client-only>`（内容の側） | CMS の本文がSSRされずSEO的に不利（meta と枠は静的 HTML にある） | 意図的（§4・§3.8） |
 | meta description | 全ページに日英連結の長文を重複記述 | 実害は小さい。整理するなら検索結果表示を確認しながら |
 | `.output` コミット運用（2026-12 廃止） | かつてビルド成果物をリポジトリにコミットしてデプロイしていた | Cloudflare Pages が自前でビルドするため廃止し、`.gitignore` に追加。**コミットされた古い `.output/public/index.html` が `nuxt generate` の出力 `dist/index.html` を上書きし、存在しない旧 JS を読みに行って真っ白になった**（2026-12 に発生）。今後も `.output` / `dist` はコミットしない（[過去の経緯](https://github.com/jyu0414/Portfolio-v2/pull/1)） |
 | Twitter 表記 | X への改名未対応（`twitter:creator` / `twitter:site` は 2026-12 に @pochidev001 へ更新済み） | 対応する場合はアイコン・URL・useHead をまとめて |

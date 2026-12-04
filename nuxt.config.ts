@@ -32,7 +32,7 @@ export default defineNuxtConfig({
   tailwindcss: {
     cssPath: '~/assets/styles/main.css'
   },
-  css: ['@fortawesome/fontawesome-svg-core/styles.css'],
+  css: ['@fortawesome/fontawesome-svg-core/styles.css', '~/assets/styles/hero.css', '~/assets/styles/works.css'],
   app: {
     head: {
       htmlAttrs: {

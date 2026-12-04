@@ -8,11 +8,12 @@
   <nav
     class="page-toc"
     :class="`page-toc--${variant}`"
-    :aria-label="$localize('このページの目次', 'On this page')"
+    :aria-label="hydrated ? $localize('このページの目次', 'On this page') : undefined"
   >
-    <span v-if="variant === 'inline'" class="page-toc__label" aria-hidden="true">{{
-      $localize('目次', 'Contents')
-    }}</span>
+    <!-- 骨組み（静的 HTML）にも入るので、言語で変わる文字は <loc>、属性はハイドレーション後に付ける（§3.8） -->
+    <span v-if="variant === 'inline'" class="page-toc__label" aria-hidden="true"
+      ><loc ja="目次" en="Contents"
+    /></span>
     <ol class="page-toc__list">
       <li v-for="(s, i) in sections" :key="s.id" class="page-toc__item">
         <a
@@ -23,7 +24,7 @@
           @click="go($event, s.id)"
         >
           <span v-if="variant === 'inline'" class="page-toc__num" aria-hidden="true">{{ i + 1 }}</span>
-          {{ $localize(s.ja, s.en) }}
+          <loc :ja="s.ja" :en="s.en" />
         </a>
       </li>
     </ol>
@@ -35,6 +36,7 @@ interface Props {
   variant?: 'sidebar' | 'inline'
 }
 const props = withDefaults(defineProps<Props>(), { variant: 'inline' })
+const hydrated = useHydrated()
 
 // 各節の id は pages/index.vue で付ける
 const sections = [

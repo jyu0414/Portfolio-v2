@@ -9,69 +9,72 @@
   >
     <!-- 画面全体の奥に敷く「霧と光」（DESIGN.md §3.5）。固定配置でレイアウトには関与しない -->
     <atmosphere />
-    <client-only>
-      <header class="site-header">
+    <!--
+      枠（ヘッダー・本文の器・フッター）は静的 HTML に含め、最初の描画から最終の位置に出す（DESIGN.md §3.8）。
+      静的 HTML は表示言語が決まらないまま作られるので、言語で変わる文字は <loc>（日英を CSS で出し分け）、
+      属性はハイドレーション後に付ける。CMS の内容は各ページの <deferred-content> がクライアントで取り、
+      届くまで同じ場所に骨組みを置く（§4 の <client-only> の方針は内容の側に残す）。
+    -->
+    <header class="site-header">
+      <nuxt-link
+        class="site-header__sig block transition-opacity duration-150 hover:opacity-70"
+        to="/"
+        :aria-label="hydrated ? $localize('トップへ', 'Home') : undefined"
+      >
+        <signature class="w-24 dark:fill-white md:w-28" />
+      </nuxt-link>
+
+      <nav class="site-nav" :aria-label="hydrated ? $localize('サイト', 'Site') : undefined">
         <nuxt-link
-          class="site-header__sig block transition-opacity duration-150 hover:opacity-70"
+          class="nav-link"
           to="/"
-          :aria-label="$localize('トップへ', 'Home')"
+          exact-active-class="nav-link--active"
+          ><loc ja="紹介" en="About" /></nuxt-link
         >
-          <signature class="w-24 dark:fill-white md:w-28" />
-        </nuxt-link>
+        <!-- 紹介ページの目次（md 以上のみ表示。components/Index/Toc.vue） -->
+        <index-toc v-if="route.path === '/'" variant="sidebar" />
+        <nuxt-link
+          class="nav-link"
+          to="/works"
+          active-class="nav-link--active"
+          ><loc ja="作品" en="Works" /></nuxt-link
+        >
+        <nuxt-link
+          class="nav-link"
+          to="/publications"
+          active-class="nav-link--active"
+          ><loc ja="出版" en="Publications" /></nuxt-link
+        >
+        <nuxt-link
+          class="nav-link"
+          to="/contact"
+          active-class="nav-link--active"
+          ><loc ja="連絡" en="Contact" /></nuxt-link
+        >
+      </nav>
 
-        <nav class="site-nav" :aria-label="$localize('サイト', 'Site')">
-          <nuxt-link
-            class="nav-link"
-            to="/"
-            exact-active-class="nav-link--active"
-            >{{ $localize('紹介', 'About') }}</nuxt-link
-          >
-          <!-- 紹介ページの目次（md 以上のみ表示。components/Index/Toc.vue） -->
-          <index-toc v-if="route.path === '/'" variant="sidebar" />
-          <nuxt-link
-            class="nav-link"
-            to="/works"
-            active-class="nav-link--active"
-            >{{ $localize('作品', 'Works') }}</nuxt-link
-          >
-          <nuxt-link
-            class="nav-link"
-            to="/publications"
-            active-class="nav-link--active"
-            >{{ $localize('出版', 'Publications') }}</nuxt-link
-          >
-          <nuxt-link
-            class="nav-link"
-            to="/contact"
-            active-class="nav-link--active"
-            >{{ $localize('連絡', 'Contact') }}</nuxt-link
-          >
-        </nav>
-
-        <div class="site-header__lang text-sm">
-          <button
-            class="transition-colors duration-150"
-            :class="{ 'text-secondary': locale !== 'ja' }"
-            :aria-pressed="locale === 'ja'"
-            @click="changeLanguage('ja')"
-          >
-            JA
-          </button>
-          /
-          <button
-            class="transition-colors duration-150"
-            :class="{ 'text-secondary': locale === 'ja' }"
-            :aria-pressed="locale === 'en'"
-            @click="changeLanguage('en')"
-          >
-            EN
-          </button>
-        </div>
-      </header>
-      <main class="min-w-0 pt-10 md:pt-12">
-        <NuxtPage />
-      </main>
-    </client-only>
+      <div class="site-header__lang text-sm">
+        <!-- 選ばれていない側の色は <html data-locale> で決める（main.css の .lang-btn）。静的 HTML でも正しく出す -->
+        <button
+          class="lang-btn lang-btn--ja"
+          :aria-pressed="hydrated ? locale === 'ja' : undefined"
+          @click="changeLanguage('ja')"
+        >
+          JA
+        </button>
+        /
+        <button
+          class="lang-btn lang-btn--en"
+          :aria-pressed="hydrated ? locale === 'en' : undefined"
+          @click="changeLanguage('en')"
+        >
+          EN
+        </button>
+      </div>
+    </header>
+    <main class="min-w-0 pt-10 md:pt-12">
+      <NuxtPage />
+    </main>
     <footer class="my-12 text-center text-sm text-secondary md:col-start-2 md:text-left">
       Copyright &copy; Yuji Sasaki 2019-{{ new Date().getFullYear() }}, All
       Rights Reserved.
@@ -226,6 +229,7 @@
 const route = useRoute()
 const locale = useLocale()
 locale.value = useDefaultLocale().value
+const hydrated = useHydrated()
 
 const changeLanguage = (language: string) => {
   locale.value = language
