@@ -6,14 +6,14 @@
   <div class="sk sk-works">
     <article v-for="n in 2" :key="n" class="work">
       <figure class="work__media">
-        <div class="sk-fill sk-media"></div>
+        <div class="sk-fill sk-sheen sk-media" :style="{ '--sk-d': `${(n - 1) * 0.9}s` }"></div>
       </figure>
       <div class="work__body">
-        <p class="work__meta"><span class="sk-line" style="width: 6.5em"></span></p>
-        <h2 class="work__title"><span class="sk-line" style="width: 55%; --lh: 1.35em"></span></h2>
-        <p class="work__subtitle"><span class="sk-line" style="width: 80%; --lh: 1.7em"></span></p>
+        <p class="work__meta"><span class="sk-line" :style="{ width: '6.5em', '--sk-d': `${(n - 1) * 0.9 + 0.3}s` }"></span></p>
+        <h2 class="work__title"><span class="sk-line" :style="{ width: '55%', '--lh': '1.35em', '--sk-d': `${(n - 1) * 0.9 + 0.45}s` }"></span></h2>
+        <p class="work__subtitle"><span class="sk-line" :style="{ width: '80%', '--lh': '1.7em', '--sk-d': `${(n - 1) * 0.9 + 0.6}s` }"></span></p>
         <div class="work__desc">
-          <span class="sk-lines" style="--n: 6"></span>
+          <span class="sk-lines" :style="{ '--n': 6, '--sk-d': `${(n - 1) * 0.9 + 0.8}s` }"></span>
         </div>
       </div>
     </article>

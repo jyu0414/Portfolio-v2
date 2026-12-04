@@ -493,17 +493,88 @@ main .hero .hero__statement a {
 
 /*
  * 骨組み（スケルトン）＝ 内容の「下書き」（DESIGN.md §3.8）。
- * 墨を薄く溶いた面（写真・画像の枠）と、文字の行の位置に引いた細い罫だけで組む。動かさない。
+ * 墨をごく薄く溶いた面（写真・画像の枠・氏名の字の箱）と、文字の行の位置に引いた細い罫だけで組む。
+ * 「ここに何かが届く」とわかる程度の濃さにとどめ、内容と見間違えさせない。
  * 寸法は内容と同じ組み（.hero / .work / .ledger）に乗せ、差し替えで何も動かないようにする。
- *   .sk-fill  … 面。currentColor の 5%
+ *   .sk-fill  … 面
  *   .sk-lines … 行。--n 行分の高さに、各行の字面の下に 1px の罫。1行目は字下げ、最終行は短く
+ *   .sk-line  … 1 行だけの罫
+ * 色の値は呼吸の「濃い側」。ふだんはその半分（opacity 0.5）で、ゆっくり 2 倍まで濃くなって戻る。
+ *   明：面 2.25〜4.5%・罫 6.5〜13%　暗：面 2.5〜5%・罫 7〜14%（暗い地では同じ割合だと沈むので少し上げる）
  */
 .sk {
-  --sk-fill: color-mix(in srgb, currentColor 5%, transparent);
-  --sk-rule: color-mix(in srgb, currentColor 15%, transparent);
+  --sk-fill: color-mix(in srgb, currentColor 4.5%, transparent);
+  --sk-rule: color-mix(in srgb, currentColor 13%, transparent);
+}
+@media (prefers-color-scheme: dark) {
+  .sk {
+    --sk-fill: color-mix(in srgb, currentColor 5%, transparent);
+    --sk-rule: color-mix(in srgb, currentColor 14%, transparent);
+  }
 }
 .sk-fill {
   background-color: var(--sk-fill);
+}
+/*
+ * ふわふわ：opacity だけをゆっくり往復させる（片道 2.2 秒、ease-in-out）。
+ * --sk-d で塊ごとに位相を上から下へ少しずつ遅らせ、全体が一斉に点滅せず、霧が息をするように見せる。
+ * 遅れの間は薄い側（opacity 0.5）で待つ。レイアウトには触れない
+ */
+.sk-fill,
+.sk-lines,
+.sk-line,
+.sk-breathe {
+  animation: sk-breathe 2.2s ease-in-out var(--sk-d, 0s) infinite alternate both;
+}
+@keyframes sk-breathe {
+  from {
+    opacity: 0.5;
+  }
+  to {
+    opacity: 1;
+  }
+}
+/*
+ * 大きな面（写真・作品の画像）にだけ、幅の広い淡い光をゆっくり横切らせる（transform だけを動かす）。
+ * 縁のない柔らかい帯で、4.8 秒に 1 度、前半だけ通る
+ */
+.sk-sheen {
+  position: relative;
+  overflow: hidden;
+}
+.sk-sheen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 20%,
+    color-mix(in srgb, currentColor 2.5%, transparent) 50%,
+    transparent 80%
+  );
+  transform: translateX(-100%);
+  animation: sk-sheen 4.8s ease-in-out var(--sk-d, 0s) infinite;
+}
+@keyframes sk-sheen {
+  0% {
+    transform: translateX(-100%);
+  }
+  60%,
+  100% {
+    transform: translateX(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sk-fill,
+  .sk-lines,
+  .sk-line,
+  .sk-breathe {
+    animation: none;
+    opacity: 0.5;
+  }
+  .sk-sheen::after {
+    display: none;
+  }
 }
 .sk-text {
   -webkit-text-fill-color: transparent;

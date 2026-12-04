@@ -10,23 +10,23 @@
       <div class="hero__name sk-name" lang="ja">
         <span
           ><ruby
-            ><span class="hero__ch">佐</span><span class="hero__ch">々</span
-            ><span class="hero__ch">木</span><rt>SASAKI</rt></ruby
+            ><span class="hero__ch sk-breathe" style="--sk-d: 0s">佐</span><span class="hero__ch sk-breathe" style="--sk-d: 0.12s">々</span
+            ><span class="hero__ch sk-breathe" style="--sk-d: 0.24s">木</span><rt>SASAKI</rt></ruby
           ><span class="hero__name-gap"></span
           ><ruby
-            ><span class="hero__ch">雄</span><span class="hero__ch">司</span><rt>YUJI</rt></ruby
+            ><span class="hero__ch sk-breathe" style="--sk-d: 0.4s">雄</span><span class="hero__ch sk-breathe" style="--sk-d: 0.52s">司</span><rt>YUJI</rt></ruby
           ></span
         >
       </div>
       <div class="hero__photo">
-        <div class="sk-fill sk-photo"></div>
+        <div class="sk-fill sk-sheen sk-photo" style="--sk-d: 0.3s"></div>
       </div>
       <div class="hero__text">
-        <p class="hero__en-name sk-en-name"><span class="sk-fill sk-text">Yuji Sasaki</span></p>
+        <p class="hero__en-name sk-en-name"><span class="sk-fill sk-text" style="--sk-d: 0.5s">Yuji Sasaki</span></p>
         <span class="hero__rule sk-rule-gap"></span>
         <div class="hero__statement">
-          <span class="sk-lines sk-st1"></span>
-          <span class="sk-lines sk-st2"></span>
+          <span class="sk-lines sk-st1" style="--sk-d: 0.7s"></span>
+          <span class="sk-lines sk-st2" style="--sk-d: 1s"></span>
         </div>
       </div>
     </section>
@@ -35,9 +35,9 @@
       <template #title><loc ja="プロフィール" en="Profile" /></template>
       <template #content>
         <div class="sk-profile">
-          <span class="sk-lines" style="--n: 4"></span>
-          <span class="sk-lines" style="--n: 3; --indent: 0"></span>
-          <span class="sk-lines" style="--n: 5"></span>
+          <span class="sk-lines" style="--n: 4; --sk-d: 1.4s"></span>
+          <span class="sk-lines" style="--n: 3; --indent: 0; --sk-d: 1.65s"></span>
+          <span class="sk-lines" style="--n: 5; --sk-d: 1.9s"></span>
         </div>
       </template>
     </indent-article>

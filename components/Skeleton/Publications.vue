@@ -15,12 +15,16 @@
             :class="{ 'ledger__row--continued': row.continued }"
           >
             <span class="ledger__date ledger__year">
-              <span v-if="!row.continued" class="sk-line" style="width: 2.6em; --lh: 1.9em"></span>
+              <span
+                v-if="!row.continued"
+                class="sk-line"
+                :style="{ width: '2.6em', '--lh': '1.9em', '--sk-d': delay(i, 0) }"
+              ></span>
             </span>
             <span class="ledger__main">
-              <span class="sk-line" :style="{ width: row.w, '--lh': '1.75em' }"></span>
-              <span class="sk-line" :style="{ width: '42%', '--lh': '1.75em' }"></span>
-              <span class="sk-line sk-meta" :style="{ width: row.m, '--lh': '1.75em' }"></span>
+              <span class="sk-line" :style="{ width: row.w, '--lh': '1.75em', '--sk-d': delay(i, 0.08) }"></span>
+              <span class="sk-line" :style="{ width: '42%', '--lh': '1.75em', '--sk-d': delay(i, 0.16) }"></span>
+              <span class="sk-line sk-meta" :style="{ width: row.m, '--lh': '1.75em', '--sk-d': delay(i, 0.24) }"></span>
             </span>
           </li>
         </ol>
@@ -41,6 +45,8 @@ const rows = [
   { continued: true, w: '76%', m: '44%' },
   { continued: true, w: '84%', m: '56%' }
 ]
+// ふわふわの位相を上の行から少しずつ遅らせる（main.css の .sk-line）
+const delay = (row: number, offset: number) => `${(row * 0.22 + offset).toFixed(2)}s`
 </script>
 
 <style scoped>
@@ -69,7 +75,12 @@ const rows = [
     display: none;
   }
 }
+/* 補足の行は題より一段淡く（opacity は呼吸に使うので色で下げる） */
 .sk-meta {
-  opacity: 0.7;
+  --sk-rule: color-mix(in srgb, currentColor 9%, transparent);
+}
+/* 年の切れ目の罫（台帳の枠）も、骨組みの間は骨組みの罫の薄い側に合わせる */
+.sk-papers {
+  --ledger-rule: color-mix(in srgb, currentColor 7%, transparent);
 }
 </style>
