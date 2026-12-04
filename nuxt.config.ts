@@ -9,6 +9,13 @@ export default defineNuxtConfig({
     dirs: ['composables/**']
   },
   ssr: true,
+  // 本文は <client-only> の中にあり、/ からリンクを辿れないため、各ページを明示して事前生成する。
+  // 生成しないと直接開いたときに 404.html（SPA の殻）が 404 で返り、読み込み画面も無い殻になる
+  nitro: {
+    prerender: {
+      routes: ['/', '/works', '/publications', '/contact']
+    }
+  },
   // ページ遷移に View Transitions を使う（DESIGN.md §3.5）。reduced-motion では Nuxt が自動で無効にする
   experimental: {
     viewTransition: true
@@ -77,7 +84,11 @@ export default defineNuxtConfig({
         },
         {
           name: 'twitter:creator',
-          content: '@YujiSasaki89'
+          content: '@pochidev001'
+        },
+        {
+          name: 'twitter:site',
+          content: '@pochidev001'
         },
         {
           name: 'twitter:image',
@@ -117,14 +128,12 @@ export default defineNuxtConfig({
       ],
       link: [
         // 本文書体 Shippori Mincho（Google Fonts）。以前は Adobe Fonts を JS で後読みしており、
-        // 表示が遅く字形も途中で入れ替わっていた。CSS を HTML から直接読み、接続を先に張っておく。
+        // 表示が遅く字形も途中で入れ替わっていた。接続を先に張っておく。
         // 日本語は unicode-range で細かく分割されており、ページで使う字の分だけ読み込まれる。
+        // 書体の CSS そのものは server/plugins/site-loader.ts が描画を止めない形で HTML に書く
+        // （読み込み画面が本文を覆っている間に届けばよく、最初の描画を待たせない。DESIGN.md §3.8）
         { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
         { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
-        {
-          rel: 'stylesheet',
-          href: 'https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;700&display=swap'
-        },
         {
           rel: 'alternate',
           href: 'https://sasaki.dev/',

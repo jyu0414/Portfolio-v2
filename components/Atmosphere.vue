@@ -35,6 +35,9 @@ let debugTimer = 0
 let debugEl: HTMLPreElement | null = null
 let swatchEl: HTMLDivElement | null = null
 let swatchRaf = 0
+let bootTimer = 0
+let unmounted = false
+const BOOT_DELAY_MS = 2400 // 読み込み画面が開いてから起動するまで（ヒーローの氏名・本文の墨入れが済む頃）
 function removeDebug() {
   cancelAnimationFrame(swatchRaf)
   debugEl?.remove()
@@ -160,13 +163,25 @@ onMounted(() => {
   motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
   debugMode = param('atmosphere-debug')
   probe = param('atmosphere-time')
-  boot()
   darkQuery.addEventListener('change', onDark)
   motionQuery.addEventListener('change', onMotion)
-  applyParams()
+  /*
+   * 起動（シェーダのコンパイル）は主スレッドを止めるので、読み込み画面（§3.8）が開き、
+   * ヒーローの墨入れがひと通り済んでから行う。データ取得や入場の動きと取り合わないようにするため。
+   * それまでは土台の静止画が見えている（キャンバスは最初の一枚が描けてから 1.8 秒で重なる）
+   */
+  whenSiteRevealed().then(() => {
+    bootTimer = window.setTimeout(() => {
+      if (unmounted || atmosphere) return
+      boot()
+      applyParams()
+    }, BOOT_DELAY_MS)
+  })
 })
 
 onBeforeUnmount(() => {
+  unmounted = true
+  window.clearTimeout(bootTimer)
   window.clearInterval(debugTimer)
   removeDebug()
   darkQuery?.removeEventListener('change', onDark)

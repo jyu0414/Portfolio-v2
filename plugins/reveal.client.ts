@@ -53,7 +53,11 @@ export default defineNuxtPlugin((nuxtApp) => {
         window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
         !('IntersectionObserver' in window)
       if (still) el.classList.add(VISIBLE, DONE)
-      else getObserver().observe(el)
+      // 読み込み画面（§3.8）の下で済ませないよう、紙が溶け始めてから監視する
+      else
+        whenSiteRevealed().then(() => {
+          if (el.isConnected) getObserver().observe(el)
+        })
     },
     unmounted(el: HTMLElement) {
       observer?.unobserve(el)

@@ -157,7 +157,8 @@ onMounted(() => {
     ? document.fonts.load('1em "Shippori Mincho"', email).catch(() => [])
     : Promise.resolve([])
   const cap = new Promise((resolve) => window.setTimeout(resolve, 1200))
-  Promise.race([font, cap]).then(() => {
+  // 読み込み画面（§3.8）が溶け始めてから墨を入れる
+  Promise.all([Promise.race([font, cap]), whenSiteRevealed()]).then(() => {
     inked.value = true
   })
 })

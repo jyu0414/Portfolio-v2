@@ -34,8 +34,9 @@
   Tailwind 4 への移行は設定方式が CSS ベースに変わるため別作業
 - **コンテンツ**: portfolio-cms（Firebase製ヘッドレスCMS、`composables/newt/index.ts`）
   → **Newt からの移行は完了済み**（§5・§6）。Newt CMS への依存は撤去済み
-- **フォント**: Google Fonts の **Shippori Mincho**（400/500/700）。`nuxt.config.ts` の `app.head.link` で
-  preconnect + CSS を HTML から直接読む（2026-12 に Adobe Fonts の JS 後読みから変更。表示が遅く字形が途中で入れ替わっていた）。
+- **フォント**: Google Fonts の **Shippori Mincho**（400/500/700）。`nuxt.config.ts` の `app.head.link` で preconnect、
+  CSS は `server/plugins/site-loader.ts` が HTML に直接書く（描画を止めない preload。§3.8）
+  （2026-12 に Adobe Fonts の JS 後読みから変更。表示が遅く字形が途中で入れ替わっていた）。
   日本語は unicode-range で分割配信され、使う字の分だけ読み込まれる（トップで約54ファイル・約340KB）。
   @nuxt/fonts での自己ホストも試したが、ビルド時に fonts.google.com のメタデータ取得が必要で、取得できないと書体なしで
   ビルドが通ってしまうため見送った
@@ -333,6 +334,31 @@ accent は静的な用途（氏名・focus）に予約済みのため、
 - 見出しを他のページと同じ横組＋引出線にした版を `/contact?flat` で確認できる（比較用。採用しないなら消してよい）
 - 連絡先はページ内の定数。**増減はオーナーの確認を取ってから**
 
+### 3.8 読み込み画面（2026-12、`server/plugins/site-loader.ts` + `plugins/site-loader.client.ts`）
+
+本文は `<client-only>`（§4）の中で、データも実行時に CMS から取るため、静的 HTML には景と著作権表示しか入らない。
+以前は初回表示で「著作権表示だけ」→「署名とナビだけ」→本文、と途中の姿が数秒ずつ見えていた
+（オーナー指摘「開いた最初にタイトルと著作権表示だけ出るのが気になる」）。これを紙（ダークは墨）の一枚で覆う。
+
+- **静的 HTML に直接書く**：Nitro の `render:html` で、全ページ（各ページ・200.html・404.html）の `#__nuxt` の前に置き、
+  見た目は head に書いた CSS だけで成り立たせる。外部 CSS・JS・書体を待たず最初の描画から出る。
+  Vue の外なのでハイドレーションの対象にならない。色はライト/ダークとも inline の `prefers-color-scheme` で決まり、違う色が一瞬出ることはない
+- **姿**：画面中央に署名（`/signature.svg` を CSS mask で墨色に）と、その下に幅 7rem・1px の罫。罫は淡い下地の上に墨が左から引かれて進捗を示す
+  （CSS だけでゆっくり 85% まで進む線と、JS の段階〔マウント 40%／データ 75%／書体が揃って引き切る〕の長いほうが見える）。
+  印と罫は 300ms 遅れて淡く現れる（速い読み込みでは何も出ずに本文へ）。朱は使わない。文字は置かない（書体の差し替えが起きるため）
+- **外す条件**：アプリのマウント ＋ ページの非同期 setup（CMS データ。`page:finish`、エラー時も進める）＋ 書体（CSS の到着と使う字の読み込み、上限 1.2 秒）。
+  揃ったら罫を引き切り、紙を 560ms で溶かす。安全弁は JS で 15 秒（slow 4G では作品ページのデータ取得だけで約 9 秒かかるため）、JS が動かない場合も CSS の animation で 18 秒後に消える。`<noscript>` では出さない
+- **入場への受け渡し**：紙が溶け始めた時点で `whenSiteRevealed()`（`composables/siteLoader.ts`）が解決する。ヒーローの下書き線と墨入れ、
+  連絡ページの墨入れ、v-reveal はこれを待って始まる。紙の下にある間は `#__nuxt` 内の CSS アニメーションを一時停止する（署名の一筆書きなど）。
+  紙の下で演出が済んでしまう・二重に動く・跳ぶことがない。紙は固定配置で、外してもレイアウトは動かない
+- **霧と光の起動を遅らせる**：WebGL のシェーダのコンパイルは主スレッドを止めるため、紙が開いてから 2.4 秒後（墨入れが済む頃）に起動する。
+  それまでは CSS の土台が見えている
+- **書体の CSS は描画を止めない読み方**（`preload` → onload で stylesheet）。紙が本文を覆っているので、書体の CSS を待って最初の描画を遅らせる理由がない
+- **reduced-motion**：罫を出さず、印は最初から静止。揃った時点で紙を即座に外す（溶かさない）
+- `/works` `/publications` `/contact` も `nitro.prerender.routes` で事前生成する。本文が `<client-only>` でリンクを辿れず、
+  以前は直接開くと 404.html（SPA の殻）が 404 で返り、読み込み画面の無い殻だった
+- 検証：slow 4G（RTT 150ms・1.6Mbps）＋ CPU 4 倍の Playwright で、390/1440 × ライト/ダークの時系列を撮って確かめた
+
 ## 4. 多言語（JA/EN）
 
 - ライブラリ不使用の自前実装。`useLocale()`（useState）+ `$localize(ja, en)`
@@ -392,7 +418,7 @@ Newt 終了（2026年10月）前に実施済み。実装は
 | `<client-only>` ラッパー | 本文がSSRされずSEO的に不利（metaはSSRされる） | 意図的（§4）。外す場合は locale 設計とセット |
 | meta description | 全ページに日英連結の長文を重複記述 | 実害は小さい。整理するなら検索結果表示を確認しながら |
 | `.output` コミット運用（2026-12 廃止） | かつてビルド成果物をリポジトリにコミットしてデプロイしていた | Cloudflare Pages が自前でビルドするため廃止し、`.gitignore` に追加。**コミットされた古い `.output/public/index.html` が `nuxt generate` の出力 `dist/index.html` を上書きし、存在しない旧 JS を読みに行って真っ白になった**（2026-12 に発生）。今後も `.output` / `dist` はコミットしない（[過去の経緯](https://github.com/jyu0414/Portfolio-v2/pull/1)） |
-| Twitter 表記 | X への改名未対応 | 対応する場合はアイコン・URL・useHead をまとめて |
+| Twitter 表記 | X への改名未対応（`twitter:creator` / `twitter:site` は 2026-12 に @pochidev001 へ更新済み） | 対応する場合はアイコン・URL・useHead をまとめて |
 
 ## 8. 検証手順
 
