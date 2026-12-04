@@ -5,21 +5,19 @@
         {{ $localize('特許', 'Patent') }}
       </template>
       <template v-slot:content>
-        <table>
-          <tbody>
-            <tr v-for="item in patents" :key="item._id" v-reveal>
-              <td class="pr-4 text-secondary">
-                {{ item.number }}
-              </td>
-              <td class="pr-4">
-                <underlined-link :link="item.link" :label="item.title"/>
-              </td>
-              <td class="text-secondary">
-                {{ item.author.map((a) => a.data).join(', ') }}
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <ol class="ledger ledger--3col">
+          <li v-for="item in patents" :key="item._id" v-reveal class="ledger__row">
+            <span class="ledger__date ledger__date--wrap">
+              {{ item.number }}
+            </span>
+            <span class="ledger__main">
+              <underlined-link :link="item.link" :label="item.title" />
+            </span>
+            <span class="ledger__meta">
+              {{ item.author.map((a) => a.data).join(', ') }}
+            </span>
+          </li>
+        </ol>
       </template>
     </indent-article>
   </div>

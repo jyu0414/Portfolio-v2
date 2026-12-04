@@ -11,6 +11,14 @@
     @apply dark:bg-primary;
     font-feature-settings: "palt";
     letter-spacing: 0.03em;
+    /* 和欧間に 1/8em の空き（対応ブラウザのみ。非対応では無視される） */
+    text-autospace: normal;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  /* 欧文は段落頭の字下げをしない */
+  html[lang='en'] p {
+    text-indent: 0;
   }
   p {
     @apply leading-loose;
@@ -38,6 +46,13 @@
     outline: 2px solid #B0463C;
     outline-offset: 2px;
     border-radius: 1px;
+  }
+  /*
+   * 目次のジャンプなどでスクリプトからフォーカスを移した見出し（tabindex="-1"）は
+   * 操作できる要素ではないので枠を出さない。リンクやボタンの枠は上の規則のまま残す。
+   */
+  [tabindex="-1"]:focus {
+    outline: none;
   }
 
   ::selection {
@@ -68,51 +83,183 @@
   table {
     @apply w-full;
   }
-  tr {
-    @apply h-16;
-  }
-  td {
-    @apply mr-4;
-  }
 }
 
 @layer components {
   /*
-   * Hairline heading underline (Tier 1: 線の描画).
-   * Draws left-to-right once, on mount, under a section title.
-   * Used sparingly: the works/publications page titles and the
-   * shared IndentArticle section headings only.
+   * Ledger（台帳）: 経歴・職歴・出版・講演などの一覧（DESIGN.md §3.6）。
+   * <table> は狭い画面で列が潰れるため、行ごとのグリッドに置き換えた。
+   * 段組みは画面幅ではなく「置かれた枠の幅」で決める（container queries）。
+   *   < 34rem : 日付 / 本文 / 補足 を縦に積む
+   *   ≥ 30rem : 日付 | 本文（補足は本文の下。経歴 .ledger--compact は 22rem から）
+   *   ≥ 50rem : 日付 | 本文 | 補足（.ledger--3col のみ）
+   * 行は罫ではなく余白で区切る。見出しの引出線が区切りを担うので、一覧の上下にも罫を引かない。
+   * 年でまとめる一覧（経歴・論文: .ledger__row--continued を含むもの）だけ、
+   * 年の切れ目に淡い罫を1本引く。罫は currentColor から作るのでダークモードでも追従する。
    */
-  .hairline-heading {
-    position: relative;
-    padding-bottom: 0.5rem;
+  .ledger {
+    container-type: inline-size;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    --ledger-rule: color-mix(in srgb, currentColor 10%, transparent);
+    /* 補足・日付の文字色。#ADAFB8 は白地でコントラスト約2:1と読みにくいため、
+       本文色を薄めた色（白地で約4.6:1、紺地でも同等）を使う */
+    --ledger-sub: color-mix(in srgb, currentColor 64%, transparent);
+    --ledger-date: 9.75rem;
   }
-  .hairline-heading::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    bottom: 0;
-    width: 100%;
-    height: 1px;
-    transform: scaleX(0);
-    transform-origin: left;
-    background-color: #0c2340;
-    animation: hairline-grow 700ms cubic-bezier(0.16, 1, 0.3, 1) 150ms both;
+  .ledger__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0.125rem;
+    margin: 0;
+    padding-block: 0.625rem;
+    line-height: 1.75;
   }
-  @media (prefers-color-scheme: dark) {
-    .hairline-heading::after {
-      background-color: #ffffff;
+  .ledger__date {
+    color: var(--ledger-sub);
+    font-size: 0.8125rem;
+    line-height: 1.9;
+    letter-spacing: 0.06em;
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum';
+    white-space: nowrap;
+  }
+  .ledger__date--wrap {
+    white-space: normal;
+  }
+  .ledger__main {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    line-break: strict;
+  }
+  .ledger__meta {
+    color: var(--ledger-sub);
+    min-width: 0;
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+  }
+  /* 年でまとめる一覧（経歴・論文）：同じ年が続く行は詰め、年の切れ目にだけ淡い罫 */
+  .ledger .ledger__row--continued {
+    padding-top: 0.25rem;
+  }
+  .ledger:has(> .ledger__row--continued)
+    > .ledger__row:not(.ledger__row--continued, :first-child) {
+    margin-top: 0.625rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--ledger-rule);
+  }
+  /* 題名（<cite>）は斜体にしない。和文の斜体は字形を歪めるだけで、行ごとの雑音になる */
+  .ledger cite {
+    font-style: normal;
+  }
+  /*
+   * 台帳の中のリンクは常時の下線を引かない（行ごとに横線が1本増えるため）。
+   * 代わりに外部リンクへ小さな ↗ を添え、hover / focus で本文色の線を左から引く。
+   */
+  main .ledger a:not(.no-underline):not(:has(> svg)) {
+    background-image: linear-gradient(var(--line-ink), var(--line-ink));
+    background-position: 0 100%;
+    background-size: 0% 1px;
+  }
+  main .ledger a:not(.no-underline):not(:has(> svg)):hover,
+  main .ledger a:not(.no-underline):not(:has(> svg)):focus-visible {
+    background-size: 100% 1px;
+  }
+  main .ledger a[target='_blank']:not(.no-underline):not(:has(> svg))::after {
+    /* NBSP で直前の語に付け、↗ だけが次の行に落ちないようにする */
+    content: '\00a0\2197';
+    content: '\00a0\2197' / '';
+    font-size: 0.75em;
+    line-height: 1;
+    color: var(--ledger-sub);
+  }
+  @container (min-width: 30rem) {
+    .ledger__row {
+      grid-template-columns: var(--ledger-date) minmax(0, 1fr);
+      column-gap: 2rem;
+      align-items: baseline;
+      padding-block: 0.75rem;
+    }
+    .ledger__date {
+      grid-row: span 2;
+    }
+    .ledger__meta {
+      grid-column: 2;
+    }
+    .ledger__year--repeat {
+      visibility: hidden;
     }
   }
-  @media (prefers-reduced-motion: reduce) {
-    .hairline-heading::after {
-      animation: none;
-      transform: scaleX(1);
+  /* 経歴（日付列が狭い）はより早く2段組にする */
+  @container (min-width: 22rem) {
+    .ledger--compact .ledger__row {
+      grid-template-columns: var(--ledger-date) minmax(0, 1fr);
+      column-gap: 1.5rem;
+      align-items: baseline;
     }
+    .ledger--compact .ledger__date {
+      grid-row: span 2;
+    }
+    .ledger--compact .ledger__meta {
+      grid-column: 2;
+    }
+    .ledger--compact .ledger__year--repeat {
+      visibility: hidden;
+    }
+  }
+  @container (min-width: 50rem) {
+    .ledger--3col .ledger__row {
+      grid-template-columns: var(--ledger-date) minmax(0, 1fr) minmax(9rem, 16rem);
+    }
+    .ledger--3col .ledger__date {
+      grid-row: auto;
+    }
+    .ledger--3col .ledger__meta {
+      grid-column: auto;
+    }
+  }
+  /* 経歴は「年 月」の2段を日付列に収める */
+  .ledger--compact {
+    --ledger-date: 5.5rem;
   }
 }
 
-@keyframes hairline-grow {
+/* ==========================================================================
+ * Motion —「罫と墨」(DESIGN.md §3.5)
+ *   罫（線）は引かれる：軸方向に伸びる。スクロールで引く線は scroll-driven。
+ *   墨（文字・写真）は置かれる：読む向きのワイプ。移動・拡大はしない。
+ * ========================================================================== */
+@property --reveal {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 120%;
+}
+
+:root {
+  /* easing */
+  --ease-ink: cubic-bezier(0.22, 1, 0.36, 1); /* 墨が入る：速く入り長く落ち着く */
+  --ease-rule: cubic-bezier(0.65, 0, 0.35, 1); /* 罫を引く：起筆と終筆で減速 */
+  /* 臨界減衰のばね（行き過ぎなし）と、ごく弱い減衰振動（行き過ぎ 1.5%） */
+  --spring-settle: linear(0, 0.083 5%, 0.246 10%, 0.417 15%, 0.566 20%, 0.686 25%, 0.777 30%, 0.844 35%, 0.893 40%, 0.927 45%, 0.95 50%, 0.967 55%, 0.978 60%, 0.9851 65%, 0.9901 70%, 0.9935 75%, 0.9957 80%, 0.9972 85%, 0.9982 90%, 0.9988 95%, 1);
+  --spring-soft: linear(0, 0.082 4.2%, 0.256 8.3%, 0.448 12.5%, 0.621 16.7%, 0.76 20.8%, 0.861 25%, 0.931 29.2%, 0.974 33.3%, 0.9986 37.5%, 1.0106 41.7%, 1.0148 45.8%, 1.0147 50%, 1.0125 54.2%, 1.0096 58.3%, 1.0068 62.5%, 1.0045 66.7%, 1.0027 70.8%, 1.0014 75%, 1.0006 79.2%, 1.0002 83.3%, 0.9999 87.5%, 0.9998 91.7%, 0.9998 95.8%, 1);
+  /* duration */
+  --dur-micro: 150ms; /* Tier 0 */
+  --dur-ink: 700ms; /* 一行・一項目に墨が入る */
+  --dur-rule: 900ms; /* 罫を一本引く */
+  --dur-sheet: 1300ms; /* 面（本文ブロック・写真）が現れる */
+  --stagger: 60ms;
+  /* line colours */
+  --line-ink: #0c2340;
+  --line-faint: rgb(173 175 184 / 0.5);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --line-ink: #ffffff;
+  }
+}
+
+@keyframes rule-draw-x {
   from {
     transform: scaleX(0);
   }
@@ -120,29 +267,343 @@
     transform: scaleX(1);
   }
 }
+@keyframes rule-draw-y {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
 
 @layer components {
   /*
-   * Scroll-linked reveal (Tier 1: 線の描画). Applied via the v-reveal
-   * directive (plugins/reveal.client.ts) to list items on works/publications.
-   * Starts hidden, fades/rises into place once, the first time it enters
-   * the viewport. transform-only so it never affects layout (no CLS).
+   * 見出し＋引出線。見出しの右に 1px の罫が本文幅いっぱいまで伸びる。
+   * 対応ブラウザではスクロールに合わせて引かれ、それ以外では最初から引かれている。
+   */
+  .section-heading {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+  }
+  .section-heading::after {
+    content: '';
+    flex: 1 1 0;
+    min-width: 2rem;
+    height: 1px;
+    background-color: var(--line-faint);
+    transform-origin: left center;
+  }
+
+  /*
+   * v-reveal（plugins/reveal.client.ts）: 墨のワイプ。
+   * 既定は上→下、台帳の行（.ledger__row）は罫線ごと左→右。
+   * 完了後は --done でマスクを外し、常時のマスク層を残さない。
    */
   .reveal-item {
-    opacity: 0;
-    transform: translateY(8px);
-    transition: opacity 700ms cubic-bezier(0.16, 1, 0.3, 1),
-      transform 700ms cubic-bezier(0.16, 1, 0.3, 1);
+    --reveal: 0%;
+    mask-image: linear-gradient(
+      var(--wipe-dir, to bottom),
+      #000 calc(var(--reveal) - 20%),
+      transparent var(--reveal)
+    );
+    transition: --reveal var(--dur-ink) var(--ease-ink)
+      calc(var(--reveal-i, 0) * var(--stagger));
+  }
+  .ledger__row.reveal-item {
+    --wipe-dir: to right;
   }
   .reveal-item--visible {
-    opacity: 1;
-    transform: translateY(0);
+    --reveal: 120%;
+  }
+  .reveal-item--done {
+    mask-image: none;
+    transition: none;
   }
   @media (prefers-reduced-motion: reduce) {
     .reveal-item {
-      opacity: 1;
-      transform: none;
+      --reveal: 120%;
+      mask-image: none;
       transition: none;
     }
   }
+
+  /*
+   * 開閉ボタン（経歴の「すべて表示」、プロフィールの「続きを読む」など）。
+   * 十字の目盛り（＋）は、開くと縦の線が消えて「−」になる。文字には細い下線。
+   */
+  .disclosure {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding-block: 0.5rem;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    color: inherit;
+    cursor: pointer;
+  }
+  .disclosure__icon {
+    position: relative;
+    flex: none;
+    width: 0.75rem;
+    height: 0.75rem;
+  }
+  .disclosure__icon::before,
+  .disclosure__icon::after {
+    content: '';
+    position: absolute;
+    background-color: currentColor;
+  }
+  .disclosure__icon::before {
+    left: 0;
+    right: 0;
+    top: calc(50% - 0.5px);
+    height: 1px;
+  }
+  .disclosure__icon::after {
+    top: 0;
+    bottom: 0;
+    left: calc(50% - 0.5px);
+    width: 1px;
+    transition: transform 320ms var(--ease-ink);
+  }
+  .disclosure[aria-expanded='true'] .disclosure__icon::after {
+    transform: scaleY(0);
+  }
+  .disclosure__label {
+    text-decoration-line: underline;
+    text-decoration-color: #adafb8;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.3em;
+    transition: text-decoration-color var(--dur-micro) ease;
+  }
+  .disclosure:hover .disclosure__label {
+    text-decoration-color: currentColor;
+  }
+  .disclosure__count {
+    color: color-mix(in srgb, currentColor 64%, transparent);
+    font-variant-numeric: tabular-nums;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .disclosure__icon::after {
+      transition: none;
+    }
+  }
+
+  /*
+   * 本文リンク：secondary の下線の上を、hover で本文色の線が左から引き直す。
+   * アイコンだけのリンクと .no-underline（連絡先カード）は対象外。
+   */
+  main a:not(.no-underline):not(:has(> svg)) {
+    text-decoration-line: none;
+    background-image: linear-gradient(var(--line-ink), var(--line-ink)),
+      linear-gradient(#adafb8, #adafb8);
+    background-repeat: no-repeat;
+    background-position: 100% 100%, 0 100%;
+    background-size: 0% 1px, 100% 1px;
+    padding-bottom: 0.12em;
+    /* 折り返した各行に下線を引く */
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    transition: background-size 420ms var(--ease-ink);
+  }
+  main a:not(.no-underline):not(:has(> svg)):hover,
+  main a:not(.no-underline):not(:has(> svg)):focus-visible {
+    background-position: 0 100%, 0 100%;
+    background-size: 100% 1px, 100% 1px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    main a:not(.no-underline):not(:has(> svg)) {
+      transition: none;
+    }
+  }
+}
+
+/* スクロールで引く罫（scroll-driven animations）。非対応環境では引かれた状態のまま */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .section-heading::after {
+      animation-name: rule-draw-x;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 30%;
+    }
+  }
+}
+
+/* ページ遷移（View Transitions。nuxt.config.ts の experimental.viewTransition） */
+@keyframes vt-ink-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* 旧ページは動かさず、新ページをその上に溶かし込む（変わらない部分はちらつかない） */
+  ::view-transition-old(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+  ::view-transition-new(root) {
+    animation: vt-ink-in 320ms linear both;
+    mix-blend-mode: normal;
+  }
+  /* 現在地の印は、旧位置から新位置へばねで移る */
+  ::view-transition-group(nav-mark) {
+    animation-duration: 520ms;
+    animation-timing-function: var(--spring-soft);
+  }
+  ::view-transition-old(nav-mark) {
+    display: none;
+  }
+  ::view-transition-new(nav-mark) {
+    animation: none;
+  }
+}
+
+/* 縦組のステートメント内のリンクは下端に線を引けないため、通常の下線に戻す */
+main .hero .hero__statement a {
+  background-image: none;
+  padding-bottom: 0;
+  text-decoration-line: underline;
+}
+
+/*
+ * 静的 HTML の枠の文字（DESIGN.md §3.8、components/Loc.vue）。
+ * <html data-locale> は server/plugins/first-paint.ts が最初に置き、以後は表示言語に追従する。
+ * 属性が無い（JS が動かない）ときは日本語を見せる。
+ */
+.i18n-en {
+  display: none;
+}
+:root[data-locale='en'] .i18n-ja {
+  display: none;
+}
+:root[data-locale='en'] .i18n-en {
+  display: inline;
+}
+/* 言語切替：選ばれていない側を secondary に */
+.lang-btn {
+  transition: color var(--dur-micro) ease;
+}
+:root:not([data-locale='en']) .lang-btn--en,
+:root[data-locale='en'] .lang-btn--ja {
+  color: #adafb8;
+}
+
+/*
+ * 骨組み（スケルトン）＝ 内容の「下書き」（DESIGN.md §3.8）。
+ * 墨をごく薄く溶いた面（写真・画像の枠・氏名の字の箱）と、文字の行の位置に引いた細い罫だけで組む。
+ * 「ここに何かが届く」とわかる程度の濃さにとどめ、内容と見間違えさせない。
+ * 寸法は内容と同じ組み（.hero / .work / .ledger）に乗せ、差し替えで何も動かないようにする。
+ *   .sk-fill  … 面
+ *   .sk-lines … 行。--n 行分の高さに、各行の字面の下に 1px の罫。1行目は字下げ、最終行は短く
+ *   .sk-line  … 1 行だけの罫
+ * 色の値は呼吸の「濃い側」。ふだんはその半分（opacity 0.5）で、ゆっくり 2 倍まで濃くなって戻る。
+ *   明：面 2.25〜4.5%・罫 6.5〜13%　暗：面 2.5〜5%・罫 7〜14%（暗い地では同じ割合だと沈むので少し上げる）
+ */
+.sk {
+  --sk-fill: color-mix(in srgb, currentColor 4.5%, transparent);
+  --sk-rule: color-mix(in srgb, currentColor 13%, transparent);
+}
+@media (prefers-color-scheme: dark) {
+  .sk {
+    --sk-fill: color-mix(in srgb, currentColor 5%, transparent);
+    --sk-rule: color-mix(in srgb, currentColor 14%, transparent);
+  }
+}
+.sk-fill {
+  background-color: var(--sk-fill);
+}
+/*
+ * ふわふわ：opacity だけをゆっくり往復させる（片道 2.2 秒、ease-in-out）。
+ * --sk-d で塊ごとに位相を上から下へ少しずつ遅らせ、全体が一斉に点滅せず、霧が息をするように見せる。
+ * 遅れの間は薄い側（opacity 0.5）で待つ。レイアウトには触れない
+ */
+.sk-fill,
+.sk-lines,
+.sk-line,
+.sk-breathe {
+  animation: sk-breathe 2.2s ease-in-out var(--sk-d, 0s) infinite alternate both;
+}
+@keyframes sk-breathe {
+  from {
+    opacity: 0.5;
+  }
+  to {
+    opacity: 1;
+  }
+}
+/*
+ * 大きな面（写真・作品の画像）にだけ、幅の広い淡い光をゆっくり横切らせる（transform だけを動かす）。
+ * 縁のない柔らかい帯で、4.8 秒に 1 度、前半だけ通る
+ */
+.sk-sheen {
+  position: relative;
+  overflow: hidden;
+}
+.sk-sheen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 20%,
+    color-mix(in srgb, currentColor 2.5%, transparent) 50%,
+    transparent 80%
+  );
+  transform: translateX(-100%);
+  animation: sk-sheen 4.8s ease-in-out var(--sk-d, 0s) infinite;
+}
+@keyframes sk-sheen {
+  0% {
+    transform: translateX(-100%);
+  }
+  60%,
+  100% {
+    transform: translateX(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sk-fill,
+  .sk-lines,
+  .sk-line,
+  .sk-breathe {
+    animation: none;
+    opacity: 0.5;
+  }
+  .sk-sheen::after {
+    display: none;
+  }
+}
+.sk-text {
+  -webkit-text-fill-color: transparent;
+}
+.sk-lines {
+  --n: 3;
+  --lh: 2em;
+  --indent: 2em;
+  --last: 62%;
+  display: block;
+  height: calc(var(--n) * var(--lh));
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0 calc(var(--lh) * 0.74),
+    var(--sk-rule) calc(var(--lh) * 0.74) calc(var(--lh) * 0.74 + 1px),
+    transparent calc(var(--lh) * 0.74 + 1px) var(--lh)
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) var(--indent) 0 / calc(100% - var(--indent)) var(--lh) no-repeat,
+    linear-gradient(#000 0 0) 0 var(--lh) / 100% calc(100% - 2 * var(--lh)) no-repeat,
+    linear-gradient(#000 0 0) 0 100% / var(--last) var(--lh) no-repeat;
+  mask:
+    linear-gradient(#000 0 0) var(--indent) 0 / calc(100% - var(--indent)) var(--lh) no-repeat,
+    linear-gradient(#000 0 0) 0 var(--lh) / 100% calc(100% - 2 * var(--lh)) no-repeat,
+    linear-gradient(#000 0 0) 0 100% / var(--last) var(--lh) no-repeat;
+}
+/* 1 行だけの罫（見出し・日付・補足など） */
+.sk-line {
+  display: block;
+  height: var(--lh, 1.75em);
+  background: linear-gradient(var(--sk-rule) 0 0) 0 74% / 100% 1px no-repeat;
 }

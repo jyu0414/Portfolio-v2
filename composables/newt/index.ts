@@ -1,5 +1,5 @@
 import { createClient } from '@bridgeuidev/cms-client'
-import { Career, Lecture, Media, Paper, Patent, Profile, Publish, Resume, Statement, TopImage, Work } from '@/@types/newt'
+import type { Career, Lecture, Media, Paper, Patent, Profile, Publish, Resume, Statement, TopImage, Work } from '@/@types/newt'
 
 // portfolio-cms (Firebase 製ヘッドレスCMS) の Newt 互換読み取りSDK。
 // spaceUid/appUid は Newt から流用、token は不要（公開read）で projectId に置き換わる。

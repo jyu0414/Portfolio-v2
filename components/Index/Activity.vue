@@ -2,34 +2,26 @@
   <indent-article>
     <template v-slot:title>{{ $localize('活動', 'Activities') }}</template>
     <template v-slot:content>
-      <table>
-        <tbody>
-          <tr v-for="item in activity" :key="item._id">
-            <td class="text-secondary pr-4">
-              {{ $localizedDate(item.beginDate).full }} -
-              <span v-if="!item.isCurrent">
-              {{ $localizedDate(item.endDate).full }}
-              </span>
-              <span v-if="item.isCurrent">
-                {{ $localize("現在", "current") }}
-              </span>
-            </td>
-            <td>
-              {{ $localize(item.organization, item.organizationEnglish) }}
-            </td>
-            <td>
-              {{ $localize(item.jobTitle, item.jobTitleEnglish) }}
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <ol class="ledger ledger--3col">
+        <li v-for="item in activity" :key="item._id" class="ledger__row">
+          <ledger-period
+            :begin="item.beginDate"
+            :end="item.endDate"
+            :current="item.isCurrent"
+          />
+          <span class="ledger__main">
+            {{ $localize(item.organization, item.organizationEnglish) }}
+          </span>
+          <span class="ledger__meta">
+            {{ $localize(item.jobTitle, item.jobTitleEnglish) }}
+          </span>
+        </li>
+      </ol>
     </template>
   </indent-article>
 </template>
 
 <script setup lang="ts">
 const { items: _activity } = await fetchActivity()
-const activity = computed(() => {
-  return _activity.reverse()
-})
+const activity = computed(() => [..._activity].reverse())
 </script>
