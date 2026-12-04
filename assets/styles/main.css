@@ -86,14 +86,16 @@
    *   < 34rem : 日付 / 本文 / 補足 を縦に積む
    *   ≥ 30rem : 日付 | 本文（補足は本文の下。経歴 .ledger--compact は 22rem から）
    *   ≥ 50rem : 日付 | 本文 | 補足（.ledger--3col のみ）
-   * 罫線は currentColor から作るのでダークモードでも自動で追従する。
+   * 行は罫ではなく余白で区切る。見出しの引出線が区切りを担うので、一覧の上下にも罫を引かない。
+   * 年でまとめる一覧（経歴・論文: .ledger__row--continued を含むもの）だけ、
+   * 年の切れ目に淡い罫を1本引く。罫は currentColor から作るのでダークモードでも追従する。
    */
   .ledger {
     container-type: inline-size;
     list-style: none;
     margin: 0;
     padding: 0;
-    --ledger-rule: color-mix(in srgb, currentColor 14%, transparent);
+    --ledger-rule: color-mix(in srgb, currentColor 10%, transparent);
     /* 補足・日付の文字色。#ADAFB8 は白地でコントラスト約2:1と読みにくいため、
        本文色を薄めた色（白地で約4.6:1、紺地でも同等）を使う */
     --ledger-sub: color-mix(in srgb, currentColor 64%, transparent);
@@ -104,12 +106,8 @@
     grid-template-columns: minmax(0, 1fr);
     row-gap: 0.125rem;
     margin: 0;
-    padding-block: 0.875rem;
-    border-top: 1px solid var(--ledger-rule);
+    padding-block: 0.625rem;
     line-height: 1.75;
-  }
-  .ledger__row:last-child {
-    border-bottom: 1px solid var(--ledger-rule);
   }
   .ledger__date {
     color: var(--ledger-sub);
@@ -134,16 +132,47 @@
     font-size: 0.875rem;
     overflow-wrap: anywhere;
   }
-  /* 年でまとめる一覧（経歴）：同じ年が続く行は年を伏せ、罫線も弱める */
-  .ledger__row--continued {
-    border-top-style: dotted;
+  /* 年でまとめる一覧（経歴・論文）：同じ年が続く行は詰め、年の切れ目にだけ淡い罫 */
+  .ledger .ledger__row--continued {
+    padding-top: 0.25rem;
+  }
+  .ledger:has(> .ledger__row--continued)
+    > .ledger__row:not(.ledger__row--continued, :first-child) {
+    margin-top: 0.625rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--ledger-rule);
+  }
+  /* 題名（<cite>）は斜体にしない。和文の斜体は字形を歪めるだけで、行ごとの雑音になる */
+  .ledger cite {
+    font-style: normal;
+  }
+  /*
+   * 台帳の中のリンクは常時の下線を引かない（行ごとに横線が1本増えるため）。
+   * 代わりに外部リンクへ小さな ↗ を添え、hover / focus で本文色の線を左から引く。
+   */
+  main .ledger a:not(.no-underline):not(:has(> svg)) {
+    background-image: linear-gradient(var(--line-ink), var(--line-ink));
+    background-position: 0 100%;
+    background-size: 0% 1px;
+  }
+  main .ledger a:not(.no-underline):not(:has(> svg)):hover,
+  main .ledger a:not(.no-underline):not(:has(> svg)):focus-visible {
+    background-size: 100% 1px;
+  }
+  main .ledger a[target='_blank']:not(.no-underline):not(:has(> svg))::after {
+    /* NBSP で直前の語に付け、↗ だけが次の行に落ちないようにする */
+    content: '\00a0\2197';
+    content: '\00a0\2197' / '';
+    font-size: 0.75em;
+    line-height: 1;
+    color: var(--ledger-sub);
   }
   @container (min-width: 30rem) {
     .ledger__row {
       grid-template-columns: var(--ledger-date) minmax(0, 1fr);
       column-gap: 2rem;
       align-items: baseline;
-      padding-block: 1rem;
+      padding-block: 0.75rem;
     }
     .ledger__date {
       grid-row: span 2;
@@ -161,6 +190,12 @@
       grid-template-columns: var(--ledger-date) minmax(0, 1fr);
       column-gap: 1.5rem;
       align-items: baseline;
+    }
+    .ledger--compact .ledger__date {
+      grid-row: span 2;
+    }
+    .ledger--compact .ledger__meta {
+      grid-column: 2;
     }
     .ledger--compact .ledger__year--repeat {
       visibility: hidden;

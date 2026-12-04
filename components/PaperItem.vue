@@ -1,16 +1,9 @@
 <template>
   <!--
-    論文1件。印（査読あり）| 題名 / 著者・掲載先・年 の2列グリッドにして、
-    印の有無で題名の書き出し位置がずれないようにする。
+    論文1件（台帳 .ledger の本文列に入る）。題名 / 著者 — 掲載先 · 査読あり。
+    査読の有無はアイコンの列ではなく補足の末尾に文字で添え、題名の書き出しを揃える。
   -->
-  <div class="paper">
-    <span class="paper__mark">
-      <font-awesome-icon
-        v-if="isReviewed(paper.category)"
-        icon="circle-check"
-        :title="$localize('査読あり', 'Peer-reviewed')"
-      />
-    </span>
+  <div class="paper ledger__main">
     <span class="paper__title">
       <underlined-link
         :link="paper.link"
@@ -20,31 +13,21 @@
     <p class="paper__meta">
       {{ paper.authors.map((a) => a.data).join(', ') }}
       <span aria-hidden="true"> — </span>
-      {{ paper.book ? paper.book : paper.conference }},
-      <span class="paper__year">{{ paper.year }}</span>
-      <span class="paper__actions">
-        <button
-          v-if="paper.bibtex || paper.cite"
-          type="button"
-          class="paper__action"
-          :aria-label="$localize('引用を表示', 'Show citation')"
-          :title="$localize('引用', 'Cite')"
-          @click="emit('show', paper.cite, paper.bibtex)"
-        >
-          <font-awesome-icon icon="quote-right" aria-hidden="true" />
-        </button>
-        <a
-          v-if="paper.link"
-          :href="paper.link"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="paper__action"
-          :aria-label="$localize('論文リンクを開く', 'Open paper link')"
-          :title="$localize('論文を開く', 'Open paper')"
-        >
-          <font-awesome-icon icon="link" aria-hidden="true" />
-        </a>
-      </span>
+      {{ paper.book ? paper.book : paper.conference }}
+      <template v-if="isReviewed(paper.category)">
+        <span aria-hidden="true"> · </span>
+        <span class="paper__reviewed">{{ $localize('査読あり', 'Peer-reviewed') }}</span>
+      </template>
+      <button
+        v-if="paper.bibtex || paper.cite"
+        type="button"
+        class="paper__action"
+        :aria-label="$localize('引用を表示', 'Show citation')"
+        :title="$localize('引用', 'Cite')"
+        @click="emit('show', paper.cite, paper.bibtex)"
+      >
+        <font-awesome-icon icon="quote-right" aria-hidden="true" />
+      </button>
     </p>
   </div>
 </template>
@@ -71,39 +54,21 @@ const isReviewed = (category: string) => {
 </script>
 
 <style scoped>
-.paper {
-  display: grid;
-  grid-template-columns: 1rem minmax(0, 1fr);
-  column-gap: 0.75rem;
-  align-items: baseline;
-}
-.paper__mark {
-  font-size: 0.875rem;
-  color: color-mix(in srgb, currentColor 80%, transparent);
-}
 .paper__title {
-  min-width: 0;
+  display: block;
   line-height: 1.7;
-  overflow-wrap: anywhere;
   text-wrap: pretty;
 }
 .paper__meta {
-  grid-column: 2;
   margin: 0.25rem 0 0;
   text-indent: 0;
   font-size: 0.875rem;
   line-height: 1.75;
-  color: color-mix(in srgb, currentColor 64%, transparent);
+  color: var(--ledger-sub, color-mix(in srgb, currentColor 64%, transparent));
   overflow-wrap: anywhere;
 }
-.paper__year {
-  font-variant-numeric: tabular-nums;
-}
-.paper__actions {
-  display: inline-flex;
-  gap: 0.25rem;
-  margin-left: 0.5rem;
-  vertical-align: baseline;
+.paper__reviewed {
+  white-space: nowrap;
 }
 /* 押しやすさのため、見た目より大きい当たり判定（約32px）を取る */
 .paper__action {
@@ -112,8 +77,10 @@ const isReviewed = (category: string) => {
   min-width: 2rem;
   min-height: 2rem;
   margin-block: -0.5rem;
+  margin-left: 0.25rem;
+  vertical-align: baseline;
   border-radius: 9999px;
-  text-decoration: none;
+  font-size: 0.8125rem;
   color: inherit;
   transition: color 150ms ease, background-color 150ms ease;
 }

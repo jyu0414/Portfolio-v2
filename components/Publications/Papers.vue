@@ -5,12 +5,22 @@
         {{ $localize('研究成果', 'Papers') }}
       </template>
       <template v-slot:content>
-        <p class="papers-legend">
-          <font-awesome-icon icon="circle-check" aria-hidden="true" />
-          {{ $localize('査読あり', 'Peer-reviewed') }}
-        </p>
-        <ol class="papers">
-          <li v-for="item in papers" :key="item._id" v-reveal class="papers__item">
+        <!--
+          年でまとめた台帳（経歴と同じ組み方）。年は各年の最初の行にだけ出し、
+          年の切れ目にだけ淡い罫を引く。同じ年の中は余白だけで区切る。
+        -->
+        <ol class="ledger ledger--compact papers">
+          <li
+            v-for="(item, i) in papers"
+            :key="item._id"
+            v-reveal
+            class="ledger__row"
+            :class="{ 'ledger__row--continued': i > 0 && papers[i - 1].year === item.year }"
+          >
+            <span
+              class="ledger__date ledger__year"
+              :class="{ 'ledger__year--repeat': i > 0 && papers[i - 1].year === item.year }"
+            >{{ item.year }}</span>
             <paper-item :paper="item" @show="showCitation" />
           </li>
         </ol>
@@ -77,8 +87,9 @@ const showModal = ref(false)
 const modalText = ref('')
 const modalBibTex = ref('')
 
+// 新しい年から。同じ年の中は CMS の並び（の逆順）を保つ（sort は安定）
 const papers = computed(() => {
-  return [..._papers].reverse()
+  return [..._papers].reverse().sort((a, b) => Number(b.year) - Number(a.year))
 })
 
 const copied = ref('')
@@ -155,27 +166,25 @@ onUnmounted(() => {
   font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
   font-size: 0.75rem;
 }
-.papers-legend {
-  display: flex;
-  justify-content: flex-end;
-  align-items: baseline;
-  gap: 0.4em;
-  margin: -0.5rem 0 0.75rem;
-  text-indent: 0;
-  font-size: 0.8125rem;
-  color: color-mix(in srgb, currentColor 64%, transparent);
-}
+/* 年の列は4桁が入る幅でよい */
 .papers {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  --ledger-date: 3rem;
 }
-.papers__item {
-  margin: 0;
-  padding-block: 1.125rem;
-  border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+/* 論文は1件が2〜3行あるので、同じ年の中でも余白を広めに取る */
+.papers .ledger__row--continued {
+  padding-top: 0.75rem;
 }
-.papers__item:last-child {
-  border-bottom: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+/* 狭い枠では年を列にせず、各年の頭に小さな見出しとして置く（本文の幅を優先） */
+@container (max-width: 29.99rem) {
+  .papers .ledger__row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .papers .ledger__date {
+    grid-row: auto;
+    margin-bottom: 0.25rem;
+  }
+  .papers .ledger__year--repeat {
+    display: none;
+  }
 }
 </style>
