@@ -7,6 +7,8 @@
   <div
     class="mx-4 max-w-6xl md:mx-8 md:grid md:grid-cols-[9rem_minmax(0,1fr)] md:gap-x-10 lg:gap-x-16 xl:mx-auto"
   >
+    <!-- 画面全体の奥に敷く「霧と光」（DESIGN.md §3.5）。固定配置でレイアウトには関与しない -->
+    <atmosphere />
     <client-only>
       <header class="site-header">
         <nuxt-link

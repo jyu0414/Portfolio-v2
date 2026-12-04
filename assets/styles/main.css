@@ -233,14 +233,6 @@
     transform: scaleY(1);
   }
 }
-@keyframes rule-unclip {
-  from {
-    clip-path: inset(0 100% 0 0);
-  }
-  to {
-    clip-path: inset(0 0 0 0);
-  }
-}
 
 @layer components {
   /*
@@ -332,13 +324,6 @@
       animation-fill-mode: both;
       animation-timeline: view();
       animation-range: entry 0% cover 30%;
-    }
-    .wavy-rule {
-      animation-name: rule-unclip;
-      animation-timing-function: linear;
-      animation-fill-mode: both;
-      animation-timeline: view();
-      animation-range: entry 0% cover 35%;
     }
   }
 }
