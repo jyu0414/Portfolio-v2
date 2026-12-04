@@ -185,9 +185,11 @@ void main() {
   float sun = v.r * v.r;
   float fog = v.g * v.g;
 
-  // 紙（ライト）：光の当たらない霧だけが淡い墨になり、光の筋は紙の白として抜ける
-  float wash = clamp(fog * 1.15 - 0.10 - sun * 3.4, 0.0, 1.0);
-  vec3 light = mix(PAPER, INK, wash * 0.135);
+  // 紙（ライト）：光の筋だけが紙の白で、筋の外は霧の濃さに応じた淡い墨の陰になる。
+  // 白より明るくはできないので、陰の側を持ち上げて筋を見せる（陰は墨 12% まで）
+  float lit = smoothstep(0.0, 0.15, sun);
+  float shade = mix(0.42, 1.0, clamp(fog * 1.4, 0.0, 1.0));
+  vec3 light = mix(PAPER, INK, (1.0 - lit) * shade * 0.12);
 
   // 墨（ダーク）：光の筋が霧を照らす。光はごくわずかに暖かい白
   vec3 dark = INK + vec3(0.80, 0.86, 0.94) * sun * 0.78 + vec3(0.30, 0.42, 0.60) * fog * 0.035;

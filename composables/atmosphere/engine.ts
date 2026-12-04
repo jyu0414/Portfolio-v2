@@ -49,8 +49,15 @@ export interface AtmosphereStats {
   format: string
   medianMs: number
   fps: number
+  /** シェーダに渡している時刻（START_TIME 秒から始まる） */
   time: number
+  /** 動き始めてからの秒数 */
+  elapsed: number
   frames: number
+  /** 直近 1 秒に画面へ出した枚数 */
+  presented: number
+  /** 画面中央やや右上の 1 画素（setProbe(true) のときだけ読む） */
+  sample: string
 }
 
 export interface AtmosphereOptions {
@@ -71,6 +78,8 @@ export interface Atmosphere {
   setDark(dark: boolean): void
   setStill(still: boolean): void
   stats(): AtmosphereStats
+  /** 検証用：描くたびに 1 画素読み戻す */
+  setProbe(on: boolean): void
   /** loseContext: false はコンテキスト復帰後の作り直し用（コンテキストは手放さない） */
   destroy(loseContext?: boolean): void
 }
@@ -235,6 +244,11 @@ export function createAtmosphere(
     return true
   }
 
+  const presents: number[] = [] // 画面へ出した時刻
+  let probing = false
+  let sample = '-'
+  const pixel = new Uint8Array(4)
+
   let dark = options.dark
   let still = options.still
   let time = START_TIME
@@ -281,6 +295,12 @@ export function createAtmosphere(
     gl!.uniform1f(composite.uniforms.uDark, dark ? 1 : 0)
     gl!.uniform1f(composite.uniforms.uFrame, still ? 0 : frame)
     gl!.drawArrays(gl!.TRIANGLES, 0, 3)
+    presents.push(performance.now())
+    if (presents.length > 120) presents.shift()
+    if (probing) {
+      gl!.readPixels(Math.floor(canvas.width * 0.7), Math.floor(canvas.height * 0.7), 1, 1, gl!.RGBA, gl!.UNSIGNED_BYTE, pixel)
+      sample = `${pixel[0]},${pixel[1]},${pixel[2]}`
+    }
   }
 
   /** 蓄積をやり直すときは、数枚を一度に重ねてざらつきを見せない */
@@ -480,8 +500,14 @@ export function createAtmosphere(
         medianMs,
         fps: medianMs ? 1000 / medianMs : 0,
         time,
-        frames: frame
+        elapsed: time - START_TIME,
+        frames: frame,
+        presented: presents.filter((t) => performance.now() - t < 1000).length,
+        sample
       }
+    },
+    setProbe(on) {
+      probing = on
     },
     destroy(loseContext = true) {
       stop()

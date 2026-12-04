@@ -33,6 +33,16 @@ let debugMode: string | null = null
 let probe: string | null = null
 let debugTimer = 0
 let debugEl: HTMLPreElement | null = null
+let swatchEl: HTMLDivElement | null = null
+let swatchRaf = 0
+function removeDebug() {
+  cancelAnimationFrame(swatchRaf)
+  debugEl?.remove()
+  swatchEl?.remove()
+  debugEl = null
+  swatchEl = null
+  atmosphere?.setProbe(false)
+}
 
 function boot() {
   if (!canvas.value || !darkQuery || !motionQuery) return
@@ -74,7 +84,10 @@ function report() {
       `tier: ${s.tier} (${s.steps} steps)  ${s.format}`,
       `buffer: ${s.buffer}`,
       `frame: ${s.medianMs.toFixed(1)}ms  ${s.fps.toFixed(1)}fps`,
-      `time: ${s.time.toFixed(2)}s  frames: ${s.frames}`
+      `presented last 1s: ${s.presented}`,
+      `elapsed: ${s.elapsed.toFixed(1)}s  frames: ${s.frames}`,
+      `shader time: ${s.time.toFixed(2)}s (starts at 37)`,
+      `pixel: ${s.sample}`
     )
   } else {
     lines.push('state: no-webgl-fallback', `reason: ${failure || 'unknown'}`)
@@ -89,7 +102,20 @@ function report() {
       'font:11px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:0;white-space:pre;' +
       'color:#fff;background:rgba(0,0,0,.78)'
     document.body.appendChild(debugEl)
+    // 描くたびに色の変わる小片。これが変わり続けていれば、描画は生きている
+    swatchEl = document.createElement('div')
+    swatchEl.style.cssText =
+      'position:fixed;z-index:9999;left:8px;bottom:0;width:48px;height:8px;pointer-events:none'
+    document.body.appendChild(swatchEl)
+    const beat = () => {
+      if (!swatchEl) return
+      const frames = atmosphere?.stats().frames ?? 0
+      swatchEl.style.background = `hsl(${(frames * 23) % 360} 90% 50%)`
+      swatchRaf = requestAnimationFrame(beat)
+    }
+    swatchRaf = requestAnimationFrame(beat)
   }
+  atmosphere?.setProbe(true)
   debugEl.textContent = lines.join('\n')
 }
 
@@ -120,10 +146,9 @@ function applyParams() {
   window.clearInterval(debugTimer)
   if (debugMode !== null) {
     report()
-    debugTimer = window.setInterval(report, 500)
+    debugTimer = window.setInterval(report, 250)
   } else {
-    debugEl?.remove()
-    debugEl = null
+    removeDebug()
   }
 }
 watch(() => [route.query['atmosphere-debug'], route.query['atmosphere-time']], () => {
@@ -143,8 +168,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   window.clearInterval(debugTimer)
-  debugEl?.remove()
-  debugEl = null
+  removeDebug()
   darkQuery?.removeEventListener('change', onDark)
   motionQuery?.removeEventListener('change', onMotion)
   atmosphere?.destroy()
