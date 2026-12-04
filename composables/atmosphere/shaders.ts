@@ -61,8 +61,11 @@ float fbm(vec3 p) {
 }
 
 vec3 drift(vec3 p) {
-  // ごく遅い風。右奥から左手前へ、わずかに沈む
-  return p * vec3(0.42, 0.62, 0.42) + vec3(uTime * 0.016, uTime * 0.004, -uTime * 0.010);
+  // ゆるい風。右奥から左手前へ、わずかに沈む（ノイズの一目盛りを約 20 秒で渡る）
+  vec3 q = p * vec3(0.42, 0.62, 0.42) + vec3(uTime * 0.050, uTime * 0.012, -uTime * 0.030);
+  // 襞：時間で位相の進む正弦で座標をたわませる（周期 15〜19 秒）。霧が布のように折れて流れる
+  q += 0.30 * sin(q.zxy * 1.7 + vec3(uTime * 0.42, uTime * 0.33, uTime * 0.37));
+  return q;
 }
 
 float density(vec3 p) {
@@ -85,12 +88,18 @@ float hash(float n) {
 float shaft(vec3 p) {
   float t = (CEILING - p.y) / LIGHT.y;
   vec2 q = p.xz + LIGHT.xz * t;
+  // 薄い幕のゆらぎ：光の筋が横へたわむ。位相を高さと奥行きでずらし、上から下へ波が渡るようにする
+  // （周期 13 秒と 8.3 秒の重ね合わせ。振れ幅は桟の間隔の 2 割ほど）
+  q.x += 0.17 * sin(uTime * 0.483 + p.y * 0.9 + q.y * 0.35)
+       + 0.07 * sin(uTime * 0.757 - p.y * 1.7 + q.y * 0.6 + 1.3);
   float soft = 0.028 + 0.022 * t; // 格子から離れるほど半影が広がる
 
   // 連子：奥行き方向に走る細い桟。開きは一本ごとに少しずつ違える
   const float PITCH_X = 1.1;
   float ix = floor(q.x / PITCH_X);
   float open = 0.13 + 0.20 * hash(ix);
+  // 一本ごとに、ゆっくり開いたり絞られたりする（周期 17 秒前後）
+  open *= 1.0 + 0.22 * sin(uTime * 0.37 + ix * 2.4);
   float dx = abs(fract(q.x / PITCH_X) - 0.5);
   float slat = smoothstep(open + soft / PITCH_X, open - soft / PITCH_X, dx);
 
@@ -139,6 +148,9 @@ void main() {
     trans *= 1.0 - a * fade;
     t += dt;
   }
+
+  // 息：光全体がゆっくり明るくなり、また翳る（周期 19 秒）
+  sun *= 1.0 + 0.14 * sin(uTime * 0.33);
 
   vec2 cur = sqrt(clamp(vec2(sun, 1.0 - trans), 0.0, 1.0));
   vec2 prev = texture(uPrev, vUv).rg;

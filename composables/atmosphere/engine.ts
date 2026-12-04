@@ -22,7 +22,11 @@ const TIERS: Tier[] = [
 ]
 const MAX_INTERNAL_WIDTH = 960
 const FRAME_MS = 1000 / 30
-const SLOW_MS = 45 // これより遅いフレームが続いたら段階を下げる
+const WARMUP_MS = 2000 // 起動直後（シェーダのコンパイル・書体や写真の読み込み）は計測しない
+const WINDOW = 45 // フレーム間隔の中央値を取る窓
+const SLOW_MS = 40 // 中央値がこれを超えたら段階を一つ下げる（30fps を保てていない）
+const HOPELESS_MS = 250 // 最下段でも中央値がこれを超え続けたら止める
+const HOPELESS_HOLD_MS = 4000
 const NOISE_SIZE = 32
 const START_TIME = 37 // 最初に見せる構図（秒）
 const STILL_SAMPLES = 40
@@ -30,6 +34,8 @@ const DOLLY_PER_SCREEN = 0.55 // 1 画面ぶんのスクロールでカメラが
 
 export interface AtmosphereOptions {
   still: boolean
+  /** 検証用：静止画を描く時刻（秒）をずらす。still のときだけ使う */
+  stillTime?: number
   dark: boolean
   onFirstFrame?: () => void
   onLost?: () => void
@@ -242,7 +248,7 @@ export function createAtmosphere(
 
   function renderStill() {
     resize()
-    time = START_TIME
+    time = START_TIME + (options.stillTime ?? 0)
     dolly = 0
     pointerX = pointerY = 0
     converge(STILL_SAMPLES)
@@ -253,38 +259,63 @@ export function createAtmosphere(
   let raf = 0
   let lastTick = 0
   let lastRender = 0
-  let slow = 0
-  let settled = 0 // 段階を変えた直後は計測しない
-  let halted = false // 重すぎて止めた
+  let halted = false // 最下段でも描けないほど重くて止めた
+  // 重さの監視：フレーム間隔の中央値で判断する。一時的な引っかかりでは段階を変えない
+  const deltas: number[] = []
+  let measureFrom = 0 // この時刻までは計測しない（起動直後・段階を変えた直後）
+  let hopelessSince = 0
+
+  function monitor(now: number, delta: number) {
+    if (!measureFrom) measureFrom = now + WARMUP_MS
+    if (delta > 1000) {
+      // タブの切替などで止まっていた。計測をやり直す
+      deltas.length = 0
+      hopelessSince = 0
+      return false
+    }
+    if (now < measureFrom) return false
+    deltas.push(delta)
+    if (deltas.length < WINDOW) {
+      // 窓が埋まる前でも、まったく描けていない場合だけは見る
+      if (deltas.length < 8) return false
+    } else if (deltas.length > WINDOW) deltas.shift()
+    const sorted = [...deltas].sort((a, b) => a - b)
+    const median = sorted[sorted.length >> 1]
+
+    if (tier < TIERS.length - 1) {
+      if (deltas.length >= WINDOW ? median > SLOW_MS : median > HOPELESS_MS) {
+        tier++
+        deltas.length = 0
+        measureFrom = now + 1500
+        allocate()
+      }
+      return false
+    }
+    // 最下段：本当に描けない状態が数秒続いたときだけ止める
+    if (median > HOPELESS_MS) {
+      if (!hopelessSince) hopelessSince = now
+      else if (now - hopelessSince > HOPELESS_HOLD_MS) return true
+    } else hopelessSince = 0
+    return false
+  }
 
   function tick(now: number) {
     raf = requestAnimationFrame(tick)
     const delta = lastTick ? now - lastTick : 16
     lastTick = now
 
-    // 重さの監視。遅いフレームが続いたら段階を一つ下げる（上げ直しはしない）
-    if (settled > 0) settled--
-    else if (delta > SLOW_MS && delta < 2000) slow += 2
-    else if (slow > 0) slow--
-    if (slow > 16) {
-      slow = 0
-      settled = 30
-      if (tier < TIERS.length - 1) {
-        tier++
-        allocate()
-      } else {
-        // 最も軽い段階でも重い（ソフトウェア描画など）：いま出ている一枚を残して止める
-        stop()
-        halted = true
-        return
-      }
+    if (monitor(now, delta)) {
+      // いま出ている一枚を残して止める
+      stop()
+      halted = true
+      return
     }
 
     if (now - lastRender < FRAME_MS - 4) return
     const dt = Math.min((lastRender ? now - lastRender : FRAME_MS) / 1000, 0.1)
     lastRender = now
 
-    if (resize()) settled = 30
+    if (resize()) measureFrom = now + 1500
     time += dt
     // スクロールとポインタには、強く減衰させて遅れて付いていく
     const k = 1 - Math.exp(-dt * 2.2)
@@ -303,6 +334,9 @@ export function createAtmosphere(
     if (raf || still || halted || document.hidden) return
     lastTick = 0
     lastRender = 0
+    measureFrom = 0
+    deltas.length = 0
+    hopelessSince = 0
     raf = requestAnimationFrame(tick)
   }
   function stop() {

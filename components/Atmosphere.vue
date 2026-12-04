@@ -30,9 +30,12 @@ onMounted(() => {
   if (!canvas.value) return
   darkQuery = window.matchMedia('(prefers-color-scheme: dark)')
   motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
+  // 検証用：?atmosphere-time=6 で、その時刻（秒）の一枚を静止画として描く
+  const probe = new URLSearchParams(window.location.search).get('atmosphere-time')
   atmosphere = createAtmosphere(canvas.value, {
     dark: darkQuery.matches,
-    still: motionQuery.matches,
+    still: motionQuery.matches || probe !== null,
+    stillTime: probe !== null ? Number(probe) || 0 : 0,
     onFirstFrame: () => {
       live.value = true
     },
