@@ -9,7 +9,7 @@
 </template>
 
 <script setup lang="ts">
-const { $adobeFonts, $localize } = useNuxtApp()
+const { $localize } = useNuxtApp()
 
 useHead({
   title: $localize('出版 - 佐々木 雄司', 'Publications - SASAKI, Yuji'),
@@ -45,9 +45,5 @@ useHead({
       content: 'https://sasaki.dev/publications'
     }
   ]
-})
-
-onMounted(() => {
-  $adobeFonts(document)
 })
 </script>

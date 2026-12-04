@@ -17,7 +17,7 @@
 </template>
 
 <script setup lang="ts">
-const { $adobeFonts, $localize } = useNuxtApp()
+const { $localize } = useNuxtApp()
 useHead({
   title: $localize('佐々木 雄司', 'SASAKI, Yuji'),
   htmlAttrs: {
@@ -71,11 +71,5 @@ useJsonld({
   honorificPrefix: 'Mr.',
   jobTitle: 'Engineer',
   worksFor: 'Bridge UI, Inc.'
-})
-
-
-
-onMounted(() => {
-  $adobeFonts(document)
 })
 </script>

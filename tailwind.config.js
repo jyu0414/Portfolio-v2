@@ -7,7 +7,8 @@ module.exports = {
   theme: {
     extend: {
       fontFamily: {
-        ja: ["ten-mincho-text", "serif"]
+        // Google Fonts「Shippori Mincho」（nuxt.config.ts の app.head.link で読み込む）
+        ja: ["'Shippori Mincho'", "serif"]
       }
     },
     colors: {

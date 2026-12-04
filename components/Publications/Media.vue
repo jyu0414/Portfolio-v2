@@ -5,21 +5,19 @@
         {{ $localize('メディア掲載', 'Media Coverage') }}
       </template>
       <template v-slot:content>
-        <table>
-          <tbody>
-            <tr v-for="item in media" :key="item._id" v-reveal>
-              <td class="pr-4 text-secondary">
-                {{ $localizedDate(item.date).full }}
-              </td>
-              <td class="pr-4">
-                <underlined-link :link="item.link" :label="item.title"/>
-              </td>
-              <td class="text-secondary">
-                {{ item.media }}
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <ol class="ledger ledger--3col">
+          <li v-for="item in media" :key="item._id" v-reveal class="ledger__row">
+            <time class="ledger__date" :datetime="$localizedDate(item.date).iso">
+              {{ $localizedDate(item.date).numeric }}
+            </time>
+            <span class="ledger__main">
+              <underlined-link :link="item.link" :label="item.title" />
+            </span>
+            <span class="ledger__meta">
+              {{ item.media }}
+            </span>
+          </li>
+        </ol>
       </template>
     </indent-article>
   </div>

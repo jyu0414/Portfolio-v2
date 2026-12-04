@@ -2,32 +2,26 @@
   <indent-article>
     <template v-slot:title>{{ $localize('職歴', 'Career') }}</template>
     <template v-slot:content>
-      <table>
-        <tbody>
-          <tr v-for="item in career" :key="item._id">
-            <td class="pr-4 text-secondary">
-              {{ $localizedDate(item.beginDate).full }} -
-              <span v-if="!item.isCurrent">
-                {{ $localizedDate(item.endDate).full }}
-              </span>
-              <span v-if="item.isCurrent">
-                {{ $localize('現在', 'current') }}
-              </span>
-            </td>
-            <td>
-              {{ $localize(item.organization, item.organizationEnglish) }}
-            </td>
-            <td>{{ $localize(item.jobTitle, item.jobTitleEnglish) }}</td>
-          </tr>
-        </tbody>
-      </table>
+      <ol class="ledger ledger--3col">
+        <li v-for="item in career" :key="item._id" class="ledger__row">
+          <ledger-period
+            :begin="item.beginDate"
+            :end="item.endDate"
+            :current="item.isCurrent"
+          />
+          <span class="ledger__main">
+            {{ $localize(item.organization, item.organizationEnglish) }}
+          </span>
+          <span class="ledger__meta">
+            {{ $localize(item.jobTitle, item.jobTitleEnglish) }}
+          </span>
+        </li>
+      </ol>
     </template>
   </indent-article>
 </template>
 
 <script setup lang="ts">
 const { items: _career } = await fetchCareer()
-const career = computed(() => {
-  return _career.reverse()
-})
+const career = computed(() => [..._career].reverse())
 </script>

@@ -6,72 +6,83 @@
 
     <article
       v-for="(item, index) in works"
-      :key="index"
+      :key="item._id"
       v-reveal
-      class="my-16 md:flex md:gap-8"
+      class="work"
     >
-      <div class="md:w-1/2 lg:m-16">
+      <figure class="work__media">
         <img
           :src="item.image[0].src"
           :alt="$localize(item.title, item.titleEnglish)"
+          :width="item.image[0].width || undefined"
+          :height="item.image[0].height || undefined"
           loading="lazy"
-          class="rounded-lg"
+          decoding="async"
         />
-      </div>
+      </figure>
 
-      <div class="mt-3 md:ml-16 md:w-5/12 md:text-right">
-        <p class="text-secondary">
-          {{ item.beginYear }} -
-          <span v-if="!item.isCurrent">{{ item.endYear }}</span>
+      <div class="work__body">
+        <p class="work__meta">
+          <span class="work__index" aria-hidden="true">{{
+            String(index + 1).padStart(2, '0')
+          }}</span>
+          <span class="work__period">
+            {{ item.beginYear }}
+            <template v-if="item.isCurrent || item.endYear !== item.beginYear">
+              <span aria-hidden="true"> – </span>
+              <span class="sr-only">{{ $localize('から', 'to') }}</span>
+              {{ item.isCurrent ? $localize('現在', 'Present') : item.endYear }}
+            </template>
+          </span>
         </p>
-        <h1 class="my-0">
+        <h2 class="work__title">
           {{ $localize(item.title, item.titleEnglish) }}
-        </h1>
-        <p>
+        </h2>
+        <p class="work__subtitle">
           {{ $localize(item.subTitle, item.subTitleEnglish) }}
         </p>
-        <section
-          class="mb-8 text-left"
-          v-html="$localize(item.description, item.descriptionEnglish)"
-        ></section>
-        <aside class="text-left">
-          <section>
-            <ul>
-              <li class="mb-4 flex" v-for="(link, key) in item.link" :key="key">
-                <font-awesome-icon icon="link" class="mr-2" />
-                <a :href="link.url">{{
-                  $localize(link.title, link.titleEnglish)
-                }}</a>
-              </li>
-            </ul>
-          </section>
-          <section>
-            <ul>
-              <li class="mb-4 flex" v-for="(study, key) in item.paper" :key="key">
-                <font-awesome-icon icon="graduation-cap" class="mr-2" />
-                <underlined-link
-                  :link="study.link"
-                  :label="$localize(study.title, study.titleEnglish)"
-                />
-              </li>
-            </ul>
-          </section>
-          <section>
-            <ul>
-              <li class="mb-4 flex" v-for="(award, key) in item.award" :key="key">
-                <font-awesome-icon icon="crown" class="mr-2" />
-                {{ $localize(award.title, award.titleEnglish) }}
-              </li>
-            </ul>
-          </section>
-        </aside>
+        <div
+          class="work__desc"
+          v-html="$typeset($localize(item.description, item.descriptionEnglish))"
+        ></div>
+
+        <ul
+          v-if="item.link.length || item.paper.length || item.award.length"
+          class="work__refs"
+        >
+          <li v-for="link in item.link" :key="link._id" class="work__ref">
+            <font-awesome-icon icon="link" class="work__ref-icon" aria-hidden="true" />
+            <a :href="link.url" target="_blank" rel="noopener noreferrer">{{
+              $localize(link.title, link.titleEnglish)
+            }}</a>
+          </li>
+          <li v-for="study in item.paper" :key="study._id" class="work__ref">
+            <font-awesome-icon
+              icon="graduation-cap"
+              class="work__ref-icon"
+              :title="$localize('論文', 'Paper')"
+            />
+            <underlined-link
+              :link="study.link"
+              :label="$localize(study.title, study.titleEnglish)"
+            />
+          </li>
+          <li v-for="award in item.award" :key="award._id" class="work__ref">
+            <font-awesome-icon
+              icon="crown"
+              class="work__ref-icon"
+              :title="$localize('受賞', 'Award')"
+            />
+            <span>{{ $localize(award.title, award.titleEnglish) }}</span>
+          </li>
+        </ul>
       </div>
     </article>
   </div>
 </template>
 
 <script setup lang="ts">
-const { $adobeFonts, $localize } = useNuxtApp()
+const { $localize } = useNuxtApp()
 useHead({
   title: $localize( '作品 - 佐々木 雄司', 'Works - SASAKI, Yuji'),
   htmlAttrs: {
@@ -114,8 +125,111 @@ const { items: _works } = await fetchWorks()
 const works = computed(() => {
   return [..._works].reverse()
 })
-
-onMounted(() => {
-  $adobeFonts(document)
-})
 </script>
+
+<style scoped>
+/*
+ * 作品（DESIGN.md §3.6）
+ *   < lg : 画像 → 本文 を縦に積む
+ *   ≥ lg : 画像 | 本文 の2段。画像は 4:3 の枠に収めて作品間の大きさをそろえる
+ * 作品の間は 1px の罫線で区切る（製図の「枠」）。
+ */
+.work {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.75rem;
+  padding-block: 3rem;
+  border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+}
+.work:first-of-type {
+  margin-top: 1.5rem;
+}
+@media (min-width: 1024px) {
+  .work {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    column-gap: 3.5rem;
+    align-items: start;
+    padding-block: 4.5rem;
+  }
+  .work__media {
+    position: sticky;
+    top: 3rem;
+  }
+}
+.work__media {
+  margin: 0;
+}
+.work__media img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  border-radius: 0.5rem;
+}
+.work__meta {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  margin: 0;
+  text-indent: 0;
+  font-size: 0.8125rem;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in srgb, currentColor 64%, transparent);
+}
+.work__index {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  font-size: 0.75rem;
+  color: #b0463c;
+}
+.work__title {
+  margin: 0.5rem 0 0;
+  color: inherit;
+  font-weight: 500;
+  font-size: 1.75rem;
+  line-height: 1.35;
+  letter-spacing: 0.04em;
+  text-wrap: balance;
+}
+.work__subtitle {
+  margin: 0.375rem 0 0;
+  text-indent: 0;
+  line-height: 1.7;
+  color: color-mix(in srgb, currentColor 64%, transparent);
+  text-wrap: pretty;
+}
+.work__desc {
+  margin-top: 1.25rem;
+}
+.work__desc :deep(p) {
+  margin: 0;
+  text-wrap: pretty;
+}
+.work__desc :deep(p + p) {
+  margin-top: 0.75em;
+}
+.work__refs {
+  display: grid;
+  gap: 0.625rem;
+  margin: 1.75rem 0 0;
+  padding: 1.25rem 0 0;
+  list-style: none;
+  border-top: 1px dotted color-mix(in srgb, currentColor 22%, transparent);
+  font-size: 0.9375rem;
+}
+.work__ref {
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr);
+  column-gap: 0.5rem;
+  align-items: baseline;
+  margin: 0;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.work__ref-icon {
+  width: 0.875rem;
+  color: color-mix(in srgb, currentColor 55%, transparent);
+  transform: translateY(0.05em);
+}
+</style>

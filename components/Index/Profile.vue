@@ -16,7 +16,7 @@
           <h2 v-if="item.isTitleNeeded">
             {{ $localize(item.title, item.titleEnglish) }}
           </h2>
-          <div v-html="$localize(item.content, item.contentEnglish)"></div>
+          <div v-html="$typeset($localize(item.content, item.contentEnglish))"></div>
         </section>
       </div>
     </template>

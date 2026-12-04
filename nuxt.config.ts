@@ -120,6 +120,15 @@ export default defineNuxtConfig({
         }
       ],
       link: [
+        // 本文書体 Shippori Mincho（Google Fonts）。以前は Adobe Fonts を JS で後読みしており、
+        // 表示が遅く字形も途中で入れ替わっていた。CSS を HTML から直接読み、接続を先に張っておく。
+        // 日本語は unicode-range で細かく分割されており、ページで使う字の分だけ読み込まれる。
+        { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
+        { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
+        {
+          rel: 'stylesheet',
+          href: 'https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;700&display=swap'
+        },
         {
           rel: 'alternate',
           href: 'https://sasaki.dev/',

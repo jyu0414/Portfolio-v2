@@ -32,7 +32,7 @@
 </template>
 
 <script setup lang="ts">
-const { $adobeFonts, $localize } = useNuxtApp()
+const { $localize } = useNuxtApp()
 
 useHead({
   title: $localize('連絡 - 佐々木 雄司', 'Contact - SASAKI, Yuji'),
@@ -115,8 +115,4 @@ const contact = [
     icon: 'linkedin'
   }
 ]
-
-onMounted(() => {
-  $adobeFonts(document)
-})
 </script>

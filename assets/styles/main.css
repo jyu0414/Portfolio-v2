@@ -11,6 +11,14 @@
     @apply dark:bg-primary;
     font-feature-settings: "palt";
     letter-spacing: 0.03em;
+    /* 和欧間に 1/8em の空き（対応ブラウザのみ。非対応では無視される） */
+    text-autospace: normal;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  /* 欧文は段落頭の字下げをしない */
+  html[lang='en'] p {
+    text-indent: 0;
   }
   p {
     @apply leading-loose;
@@ -68,11 +76,110 @@
   table {
     @apply w-full;
   }
-  tr {
-    @apply h-16;
+}
+
+@layer components {
+  /*
+   * Ledger（台帳）: 経歴・職歴・出版・講演などの一覧（DESIGN.md §3.6）。
+   * <table> は狭い画面で列が潰れるため、行ごとのグリッドに置き換えた。
+   * 段組みは画面幅ではなく「置かれた枠の幅」で決める（container queries）。
+   *   < 34rem : 日付 / 本文 / 補足 を縦に積む
+   *   ≥ 30rem : 日付 | 本文（補足は本文の下。経歴 .ledger--compact は 22rem から）
+   *   ≥ 50rem : 日付 | 本文 | 補足（.ledger--3col のみ）
+   * 罫線は currentColor から作るのでダークモードでも自動で追従する。
+   */
+  .ledger {
+    container-type: inline-size;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    --ledger-rule: color-mix(in srgb, currentColor 14%, transparent);
+    /* 補足・日付の文字色。#ADAFB8 は白地でコントラスト約2:1と読みにくいため、
+       本文色を薄めた色（白地で約4.6:1、紺地でも同等）を使う */
+    --ledger-sub: color-mix(in srgb, currentColor 64%, transparent);
+    --ledger-date: 9.75rem;
   }
-  td {
-    @apply mr-4;
+  .ledger__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0.125rem;
+    margin: 0;
+    padding-block: 0.875rem;
+    border-top: 1px solid var(--ledger-rule);
+    line-height: 1.75;
+  }
+  .ledger__row:last-child {
+    border-bottom: 1px solid var(--ledger-rule);
+  }
+  .ledger__date {
+    color: var(--ledger-sub);
+    font-size: 0.8125rem;
+    line-height: 1.9;
+    letter-spacing: 0.06em;
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum';
+    white-space: nowrap;
+  }
+  .ledger__date--wrap {
+    white-space: normal;
+  }
+  .ledger__main {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    line-break: strict;
+  }
+  .ledger__meta {
+    color: var(--ledger-sub);
+    min-width: 0;
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+  }
+  /* 年でまとめる一覧（経歴）：同じ年が続く行は年を伏せ、罫線も弱める */
+  .ledger__row--continued {
+    border-top-style: dotted;
+  }
+  @container (min-width: 30rem) {
+    .ledger__row {
+      grid-template-columns: var(--ledger-date) minmax(0, 1fr);
+      column-gap: 2rem;
+      align-items: baseline;
+      padding-block: 1rem;
+    }
+    .ledger__date {
+      grid-row: span 2;
+    }
+    .ledger__meta {
+      grid-column: 2;
+    }
+    .ledger__year--repeat {
+      visibility: hidden;
+    }
+  }
+  /* 経歴（日付列が狭い）はより早く2段組にする */
+  @container (min-width: 22rem) {
+    .ledger--compact .ledger__row {
+      grid-template-columns: var(--ledger-date) minmax(0, 1fr);
+      column-gap: 1.5rem;
+      align-items: baseline;
+    }
+    .ledger--compact .ledger__year--repeat {
+      visibility: hidden;
+    }
+  }
+  @container (min-width: 50rem) {
+    .ledger--3col .ledger__row {
+      grid-template-columns: var(--ledger-date) minmax(0, 1fr) minmax(9rem, 16rem);
+    }
+    .ledger--3col .ledger__date {
+      grid-row: auto;
+    }
+    .ledger--3col .ledger__meta {
+      grid-column: auto;
+    }
+  }
+  /* 経歴は「年 月」の2段を日付列に収める */
+  .ledger--compact {
+    --ledger-date: 5.5rem;
   }
 }
 

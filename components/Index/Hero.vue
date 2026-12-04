@@ -29,7 +29,7 @@
       <span class="hero__rule" aria-hidden="true"></span>
       <div
         class="hero__statement"
-        v-html="$localize(statement.message, statement.messageEnglish)"
+        v-html="$typeset($localize(statement.message, statement.messageEnglish))"
       ></div>
     </div>
   </section>
