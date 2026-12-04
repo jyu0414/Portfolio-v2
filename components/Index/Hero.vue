@@ -1,7 +1,7 @@
 <template>
   <section
     class="hero"
-    :class="{ 'hero--ja': isJa, 'hero--inked': inked, 'hero--photo': photoReady }"
+    :class="{ 'hero--ja': isJa, 'hero--inked': inked, 'hero--photo': photoReady, 'hero--settled': settled }"
     :aria-label="$localize('ステートメント', 'Statement')"
   >
     <!--
@@ -9,7 +9,7 @@
       EN 表示でも lang="ja" を付け、字形と読み上げを日本語として扱わせる。
     -->
     <!-- 一字ずつ墨を入れるため字を span に分ける。読み上げは aria-label に任せる（--i は現れる順） -->
-    <h1 class="hero__name" lang="ja" itemprop="name" aria-label="佐々木 雄司">
+    <h1 class="hero__name" lang="ja" itemprop="name" aria-label="佐々木 雄司" @animationend="onInkEnd">
       <span aria-hidden="true"><ruby><span class="hero__ch" style="--i: 0">佐</span><span class="hero__ch" style="--i: 1">々</span><span class="hero__ch" style="--i: 2">木</span><rt style="--i: 2">SASAKI</rt></ruby><span class="hero__name-gap"></span><ruby><span class="hero__ch" style="--i: 3">雄</span><span class="hero__ch" style="--i: 4">司</span><rt style="--i: 4">YUJI</rt></ruby></span>
     </h1>
 
@@ -57,6 +57,18 @@ const isJa = computed(() => locale.value === 'ja')
 const inked = ref(false)
 const photoReady = ref(false)
 const photo = ref<HTMLImageElement | null>(null)
+
+/*
+ * 墨入れが済んだら字の mask を外す（hero--settled）。mask は箱の外を消すため、
+ * 書体や環境によって字の一部が箱からはみ出すと、残したままでは欠けたままになる
+ */
+const settled = ref(false)
+const onInkEnd = (e: AnimationEvent) => {
+  const el = e.target as HTMLElement
+  if (el.classList?.contains('hero__ch') && el.style.getPropertyValue('--i').trim() === '4') {
+    settled.value = true
+  }
+}
 
 onMounted(() => {
   if (photo.value?.complete) photoReady.value = true
@@ -129,6 +141,18 @@ onMounted(() => {
   font-feature-settings: normal;
   white-space: nowrap;
   position: relative; /* 中心線（::before）の基準 */
+}
+/*
+ * 一字ずつの箱。墨入れの mask は箱（mask の描画範囲）の外を消すが、インラインの箱の幅は
+ * 書体の縦組メトリクス次第で、フォールバック書体や書体の差し替え中は字の左側が箱から
+ * はみ出して欠ける。箱に余白を足して字の全体を覆う：
+ *   左右（縦組のブロック方向）の余白はインラインでは行幅に影響しない
+ *   上下（字送りの方向）の余白は同じ量の負のマージンで打ち消す
+ * どちらもレイアウトは変わらない。inline-block にはしない（行幅が広がる）
+ */
+.hero__ch {
+  padding: 0.15em 0.35em;
+  margin: -0.15em 0;
 }
 .hero__name-gap {
   display: inline-block;
@@ -289,6 +313,10 @@ onMounted(() => {
   /* 朱の罫は「落款」: 動かさず、最後に置く */
   .hero__rule {
     animation: hero-fade 240ms linear 1500ms backwards;
+  }
+
+  .hero--settled .hero__ch {
+    mask-image: none;
   }
 
   /* 書体（Shippori Mincho）の到着と写真の読み込みが済むまで開始を保留 */
