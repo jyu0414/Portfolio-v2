@@ -3,13 +3,13 @@
   OGP 画像（1200×630）の原稿。scripts/ogp/render.mjs が Playwright で開いて撮る。
   ?label=作品&en=WORKS のように渡すと右上に小さな縦組の見出しを置く（ページ別の画像）。無ければトップ用。
 
-  方針（2026-12 オーナー指示「名前がうるさすぎて主張が強い。もっと奥ゆかしく」）
+  方針（2026-12 オーナー指示「名前がうるさすぎて主張が強い。もっと奥ゆかしく」→「肩書き不要。名前はもう少し大きくても良い」）
   - ポスターではなく、よく組まれた扉のように静かに。余白と「霧と光」に絵を任せる
   - 地は「紙」。背景の fog.jpg はサイトの「霧と光」のシェーダをそのまま撮った一枚（撮り方は render.mjs の冒頭）
-  - 氏名は中央より右に小さな縦組の一列（ヒーローの控えめな「印」と同じ扱い）、その左に肩書き。ルビは小さく淡く
-  - 構図は3案（中央より右の一列／中央の扉／右下寄せ）を比べてこの案にした
-  - 肩書き・sasaki.dev・見出しは小さく、罫は細く。朱は肩書きの頭の小さな罫（落款）一本だけ
-  - 氏名と肩書きは正方形に切り抜かれても残るよう中央 630px 幅（x 285–915）に、その他も中央 1000×520 に収める
+  - 言葉は氏名（縦組・ルビ）と sasaki.dev だけ。肩書きは載せない。朱も使わない
+  - 氏名は中央より右に縦組の一列で、上下の罫の間の中ほどに置く（ヒーローの控えめな「印」と同じ扱い）。ルビは小さく淡く
+  - sasaki.dev・見出しは小さく、罫は細く
+  - 氏名は正方形に切り抜かれても残るよう中央 630px 幅（x 285–915）に、その他も中央 1000×520 に収める
 -->
 <html lang="ja">
   <head>
@@ -23,7 +23,6 @@
     <style>
       :root {
         --ink: #0c2340;
-        --accent: #b0463c;
         --rule: color-mix(in srgb, var(--ink) 20%, transparent);
         --sub: color-mix(in srgb, var(--ink) 50%, transparent);
         --mono: 'IBM Plex Mono', ui-monospace, monospace;
@@ -84,7 +83,7 @@
       /* ---------- 氏名（縦組・ルビ） ---------- */
       .name {
         writing-mode: vertical-rl;
-        font-size: 38px;
+        font-size: var(--name-size, 52px);
         line-height: 1;
         font-weight: 500;
         letter-spacing: 0.24em;
@@ -104,25 +103,6 @@
         font-weight: 400;
         color: color-mix(in srgb, var(--ink) 42%, transparent);
         font-feature-settings: normal;
-      }
-
-      /* ---------- 肩書き（縦組） ---------- */
-      .role {
-        writing-mode: vertical-rl;
-        font-size: 15px;
-        line-height: 2;
-        letter-spacing: 0.14em;
-        color: color-mix(in srgb, var(--ink) 70%, transparent);
-        font-feature-settings: normal;
-      }
-      .role span {
-        display: block;
-      }
-      /* 落款：肩書きの頭に朱の小さな罫を一本（ヒーローの .hero__rule と同じ置き方） */
-      .seal {
-        width: 18px;
-        height: 1.5px;
-        background: var(--accent);
       }
 
       /* ---------- 右上の見出し（ページ別） ---------- */
@@ -156,19 +136,11 @@
         color: color-mix(in srgb, var(--ink) 64%, transparent);
       }
 
-      /* ===== 構図：中央より右に縦一列（ヒーローと同じく、左に文、右に氏名の列） ===== */
+      /* ===== 構図：中央より右に縦一列。上下の罫（64・566）の中ほどに置く ===== */
       .name {
-        top: 150px;
+        top: 315px;
         left: 712px;
-      }
-      .seal {
-        top: 172px;
-        left: 656px;
-      }
-      .role {
-        top: 190px;
-        right: calc(1200px - 704px);
-        letter-spacing: 0.06em;
+        transform: translate(-50%, -50%);
       }
     </style>
   </head>
@@ -181,15 +153,14 @@
         <ruby>佐々木<rt>SASAKI</rt></ruby><span class="name__gap"></span><ruby>雄司<rt>YUJI</rt></ruby>
       </h1>
 
-      <span class="seal"></span>
-      <p class="role"><span>研究者・経営コンサルタント</span><span>教育工学</span></p>
-
       <div class="label" id="label" hidden></div>
 
       <div class="domain">sasaki.dev</div>
     </div>
     <script>
       const params = new URLSearchParams(location.search)
+      // ?size=52 で氏名の大きさを試せる（比較用。既定は CSS の 52px。46px と比べて決めた）
+      if (params.get('size')) document.documentElement.style.setProperty('--name-size', params.get('size') + 'px')
       const label = params.get('label')
       if (label) {
         const el = document.getElementById('label')

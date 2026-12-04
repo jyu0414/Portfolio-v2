@@ -23,7 +23,7 @@ const ogImage = (file: string, label?: string): OgImage => ({
   path: `/${file}`,
   width: 1200,
   height: 630,
-  alt: `${label ? `${label} — ` : ''}佐々木 雄司（SASAKI YUJI）研究者・経営コンサルタント／教育工学 — sasaki.dev`
+  alt: `${label ? `${label} — ` : ''}佐々木 雄司（SASAKI YUJI）— sasaki.dev`
 })
 export const OG_IMAGE = ogImage('ogp.png')
 export const OG_IMAGES = {
