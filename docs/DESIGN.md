@@ -289,8 +289,8 @@ Newt 終了（2026年10月）前に実施済み。実装は
   （`nuxt generate` 直書きは不可。ビルド環境に nuxt がグローバルに無い）、
   出力ディレクトリは **`dist`** にすること（Framework preset「Nuxt.js」の既定値のまま）。
   Pages 上では Nitro が `CF_PAGES` を検出して `cloudflare-pages-static` で `dist/` に出力し、
-  `.output/public` は作られない。設定変更後の「Retry deployment」は**元のデプロイ時の設定で**
-  再ビルドされるため、反映には新しいコミット（または新規デプロイ）が必要
+  `.output/public` は作られない。環境変数は Production / Preview で**別々に**保存され、
+  入力後に Save しないと反映されない（デプロイ詳細の「Build settings」で実際に使われた値を確認できる）
   古い Node（〜18 前半）で動くと Nuxt 4 の CLI が `node:util` の `parseArgs` 不在で落ちる（2026-12 に発生）
 - 検証の実例: [PR #1](https://github.com/jyu0414/Portfolio-v2/pull/1)（2026-07 デザイン細部磨き込み）
 
