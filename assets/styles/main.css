@@ -47,6 +47,13 @@
     outline-offset: 2px;
     border-radius: 1px;
   }
+  /*
+   * 目次のジャンプなどでスクリプトからフォーカスを移した見出し（tabindex="-1"）は
+   * 操作できる要素ではないので枠を出さない。リンクやボタンの枠は上の規則のまま残す。
+   */
+  [tabindex="-1"]:focus {
+    outline: none;
+  }
 
   ::selection {
     background-color: #0C2340;
