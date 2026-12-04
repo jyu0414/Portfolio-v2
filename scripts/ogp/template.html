@@ -7,7 +7,7 @@
   - ポスターではなく、よく組まれた扉のように静かに。余白と「霧と光」に絵を任せる
   - 地は「紙」。背景の fog.jpg はサイトの「霧と光」のシェーダをそのまま撮った一枚（撮り方は render.mjs の冒頭）
   - 言葉は氏名（縦組・ルビ）と sasaki.dev だけ。肩書きは載せない。朱も使わない
-  - 氏名は中央より右に縦組の一列で、上下の罫の間の中ほどに置く（ヒーローの控えめな「印」と同じ扱い）。ルビは小さく淡く
+  - 氏名は縦組の一列を画面の左右の中央に、上下は少し上に（光学的な中心）。sasaki.dev も同じ軸に置く。読みは小さく淡く、字から少し離して字の墨の中央に
   - sasaki.dev・見出しは小さく、罫は細く
   - 氏名は正方形に切り抜かれても残るよう中央 630px 幅（x 285–915）に、その他も中央 1000×520 に収める
 -->
@@ -80,29 +80,47 @@
         right: 0;
       }
 
-      /* ---------- 氏名（縦組・ルビ） ---------- */
+      /* ---------- 氏名（縦組・読み） ----------
+       * <ruby> は使わず、字の列と読みの列を flex で並べる。<ruby> だと
+       *   - 読みが字の右端に貼り付く（字と読みの間を空けられない）
+       *   - 字送りの末尾の空き（letter-spacing）まで含めた箱の中央に読みが来て、字の墨より下にずれて見える
+       * ため。ここでは末尾の空きを負のマージンで消し、読みを字の墨の中央に、字から 0.22em 離して置く。
+       * 位置は「字の列の中心線」（--axis-x）と「氏名全体の上下の中心」（--name-cy）で決める
+       */
       .name {
-        writing-mode: vertical-rl;
+        left: var(--axis-x);
+        top: var(--name-cy);
+        transform: translate(-0.5em, -50%);
+        display: flex;
+        flex-direction: column;
+        gap: 0.62em;
         font-size: var(--name-size, 52px);
         line-height: 1;
         font-weight: 500;
-        letter-spacing: 0.24em;
         color: color-mix(in srgb, var(--ink) 84%, transparent);
-        font-feature-settings: normal;
+      }
+      .name__group {
+        display: flex;
+        align-items: center;
+        gap: 0.22em;
+      }
+      .name__kanji,
+      .name__yomi {
+        writing-mode: vertical-rl;
         white-space: nowrap;
+        font-feature-settings: normal;
       }
-      .name__gap {
-        display: inline-block;
-        block-size: 0;
-        inline-size: 0.5em;
+      .name__kanji {
+        letter-spacing: 0.24em;
+        margin-bottom: -0.24em; /* 末尾の字送りの空きを消す */
       }
-      .name rt {
+      .name__yomi {
         font-family: var(--mono);
-        font-size: 0.3em;
+        font-size: 0.28em;
         letter-spacing: 0.36em;
+        margin-bottom: -0.36em;
         font-weight: 400;
         color: color-mix(in srgb, var(--ink) 42%, transparent);
-        font-feature-settings: normal;
       }
 
       /* ---------- 右上の見出し（ページ別） ---------- */
@@ -136,11 +154,19 @@
         color: color-mix(in srgb, var(--ink) 64%, transparent);
       }
 
-      /* ===== 構図：中央より右に縦一列。上下の罫（64・566）の中ほどに置く ===== */
-      .name {
-        top: 315px;
-        left: 712px;
-        transform: translate(-50%, -50%);
+      /* ===== 構図：光学的な中心 =====
+       * 字の列を左右の中央（x 600）に置き、上下は罫の間の中ほど（315）より少し上（300）。
+       * sasaki.dev も同じ軸に。中央より右（x 704）・右の三分割線（x 800）と比べてこれにした
+       *（位置に根拠が見えず「微妙」に見えたため。2026-12 オーナー指摘）
+       */
+      .card {
+        --axis-x: 600px;
+        --name-cy: 300px;
+      }
+      .domain {
+        left: var(--axis-x);
+        right: auto;
+        transform: translateX(-50%);
       }
     </style>
   </head>
@@ -150,7 +176,8 @@
       <span class="rule rule--bottom"></span>
 
       <h1 class="name" aria-label="佐々木 雄司">
-        <ruby>佐々木<rt>SASAKI</rt></ruby><span class="name__gap"></span><ruby>雄司<rt>YUJI</rt></ruby>
+        <span class="name__group" aria-hidden="true"><span class="name__kanji">佐々木</span><span class="name__yomi">SASAKI</span></span>
+        <span class="name__group" aria-hidden="true"><span class="name__kanji">雄司</span><span class="name__yomi">YUJI</span></span>
       </h1>
 
       <div class="label" id="label" hidden></div>
