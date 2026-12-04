@@ -37,6 +37,7 @@ uniform float uBlend;
 uniform float uDolly;
 uniform vec2 uPointer;
 uniform int uSteps;
+uniform float uDither; // 8bit の蓄積バッファのとき 1
 
 const float NOISE_SIZE = 32.0;
 const vec3 LIGHT = normalize(vec3(0.60, 0.74, 0.30)); // 光源への向き（右上・やや奥）
@@ -62,9 +63,9 @@ float fbm(vec3 p) {
 
 vec3 drift(vec3 p) {
   // ゆるい風。右奥から左手前へ、わずかに沈む（ノイズの一目盛りを約 20 秒で渡る）
-  vec3 q = p * vec3(0.42, 0.62, 0.42) + vec3(uTime * 0.050, uTime * 0.012, -uTime * 0.030);
-  // 襞：時間で位相の進む正弦で座標をたわませる（周期 15〜19 秒）。霧が布のように折れて流れる
-  q += 0.30 * sin(q.zxy * 1.7 + vec3(uTime * 0.42, uTime * 0.33, uTime * 0.37));
+  vec3 q = p * vec3(0.42, 0.62, 0.42) + vec3(uTime * 0.085, uTime * 0.020, -uTime * 0.050);
+  // 襞：時間で位相の進む正弦で座標をたわませる（周期 10〜13 秒）。霧が布のように折れて流れる
+  q += 0.46 * sin(q.zxy * 1.7 + vec3(uTime * 0.62, uTime * 0.49, uTime * 0.55));
   return q;
 }
 
@@ -89,9 +90,9 @@ float shaft(vec3 p) {
   float t = (CEILING - p.y) / LIGHT.y;
   vec2 q = p.xz + LIGHT.xz * t;
   // 薄い幕のゆらぎ：光の筋が横へたわむ。位相を高さと奥行きでずらし、上から下へ波が渡るようにする
-  // （周期 13 秒と 8.3 秒の重ね合わせ。振れ幅は桟の間隔の 2 割ほど）
-  q.x += 0.17 * sin(uTime * 0.483 + p.y * 0.9 + q.y * 0.35)
-       + 0.07 * sin(uTime * 0.757 - p.y * 1.7 + q.y * 0.6 + 1.3);
+  // （周期 10 秒と 6.5 秒の重ね合わせ。振れ幅は桟の間隔の 4 割ほど）
+  q.x += 0.32 * sin(uTime * 0.628 + p.y * 0.9 + q.y * 0.35)
+       + 0.13 * sin(uTime * 0.967 - p.y * 1.7 + q.y * 0.6 + 1.3);
   float soft = 0.028 + 0.022 * t; // 格子から離れるほど半影が広がる
 
   // 連子：奥行き方向に走る細い桟。開きは一本ごとに少しずつ違える
@@ -99,7 +100,7 @@ float shaft(vec3 p) {
   float ix = floor(q.x / PITCH_X);
   float open = 0.13 + 0.20 * hash(ix);
   // 一本ごとに、ゆっくり開いたり絞られたりする（周期 17 秒前後）
-  open *= 1.0 + 0.22 * sin(uTime * 0.37 + ix * 2.4);
+  open *= 1.0 + 0.32 * sin(uTime * 0.45 + ix * 2.4);
   float dx = abs(fract(q.x / PITCH_X) - 0.5);
   float slat = smoothstep(open + soft / PITCH_X, open - soft / PITCH_X, dx);
 
@@ -150,11 +151,14 @@ void main() {
   }
 
   // 息：光全体がゆっくり明るくなり、また翳る（周期 19 秒）
-  sun *= 1.0 + 0.14 * sin(uTime * 0.33);
+  sun *= 1.0 + 0.18 * sin(uTime * 0.39);
 
   vec2 cur = sqrt(clamp(vec2(sun, 1.0 - trans), 0.0, 1.0));
   vec2 prev = texture(uPrev, vUv).rg;
-  outColor = vec4(mix(prev, cur, uBlend), 0.0, 1.0);
+  vec2 next = mix(prev, cur, uBlend);
+  // 8bit に丸めるときは ±0.5 階調の乱数を足す。足さないと、ゆっくりした変化が丸めで消えて絵が固まる
+  next += uDither * (ign(gl_FragCoord.yx + mod(uFrame, 61.0) * 3.7) - 0.5) / 255.0;
+  outColor = vec4(next, 0.0, 1.0);
 }`
 
 export const COMPOSITE = /* glsl */ `#version 300 es
@@ -182,8 +186,8 @@ void main() {
   float fog = v.g * v.g;
 
   // 紙（ライト）：光の当たらない霧だけが淡い墨になり、光の筋は紙の白として抜ける
-  float wash = clamp(fog * 1.1 - 0.10 - sun * 2.8, 0.0, 1.0);
-  vec3 light = mix(PAPER, INK, wash * 0.105);
+  float wash = clamp(fog * 1.15 - 0.10 - sun * 3.4, 0.0, 1.0);
+  vec3 light = mix(PAPER, INK, wash * 0.135);
 
   // 墨（ダーク）：光の筋が霧を照らす。光はごくわずかに暖かい白
   vec3 dark = INK + vec3(0.80, 0.86, 0.94) * sun * 0.78 + vec3(0.30, 0.42, 0.60) * fog * 0.035;

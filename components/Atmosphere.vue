@@ -12,7 +12,12 @@
  *   - 土台は CSS のグラデーション（WebGL2 が使えない環境ではこれがそのまま残る）
  *   - 最初の一枚が描けたらキャンバスをゆっくり重ねる
  *   - prefers-reduced-motion: reduce では動かさず、決まった一枚だけを描く
+ *   - WebGL のコンテキストが失われたら土台に戻し、復帰したら作り直す
  * 画面に固定し、流れの外に置くのでレイアウトには影響しない。
+ *
+ * 検証用の URL パラメータ:
+ *   ?atmosphere-debug      左下に状態を表示（動かない原因の切り分け用）。=8bit で 8bit バッファの経路を強制
+ *   ?atmosphere-time=6     その時刻（秒）の一枚を静止画として描く
  */
 import { createAtmosphere, type Atmosphere } from '~/composables/atmosphere/engine'
 
@@ -22,32 +27,124 @@ const live = ref(false)
 let atmosphere: Atmosphere | null = null
 let darkQuery: MediaQueryList | null = null
 let motionQuery: MediaQueryList | null = null
+let failure = ''
+let boots = 0
+let debugMode: string | null = null
+let probe: string | null = null
+let debugTimer = 0
+let debugEl: HTMLPreElement | null = null
 
-const onDark = () => atmosphere?.setDark(!!darkQuery?.matches)
-const onMotion = () => atmosphere?.setStill(!!motionQuery?.matches)
-
-onMounted(() => {
-  if (!canvas.value) return
-  darkQuery = window.matchMedia('(prefers-color-scheme: dark)')
-  motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
-  // 検証用：?atmosphere-time=6 で、その時刻（秒）の一枚を静止画として描く
-  const probe = new URLSearchParams(window.location.search).get('atmosphere-time')
+function boot() {
+  if (!canvas.value || !darkQuery || !motionQuery) return
+  boots++
+  failure = ''
   atmosphere = createAtmosphere(canvas.value, {
     dark: darkQuery.matches,
     still: motionQuery.matches || probe !== null,
-    stillTime: probe !== null ? Number(probe) || 0 : 0,
+    stillTime: probe !== null ? Number(probe) || 0 : undefined,
+    force8bit: debugMode === '8bit',
     onFirstFrame: () => {
       live.value = true
     },
     onLost: () => {
       live.value = false
+    },
+    onRestored: () => {
+      atmosphere?.destroy(false)
+      atmosphere = null
+      boot()
+    },
+    onFail: (reason) => {
+      failure = reason
     }
   })
+}
+
+function report() {
+  const lines = [
+    `webgl2: ${atmosphere ? 'yes' : 'NO'}`,
+    `reduced-motion: ${motionQuery?.matches ? 'reduce' : 'no-preference'}`,
+    `scheme: ${darkQuery?.matches ? 'dark' : 'light'}  dpr: ${window.devicePixelRatio}`
+  ]
+  if (atmosphere) {
+    const s = atmosphere.stats()
+    lines.push(
+      `state: ${s.state}`,
+      `reason: ${s.reason}`,
+      `tier: ${s.tier} (${s.steps} steps)  ${s.format}`,
+      `buffer: ${s.buffer}`,
+      `frame: ${s.medianMs.toFixed(1)}ms  ${s.fps.toFixed(1)}fps`,
+      `time: ${s.time.toFixed(2)}s  frames: ${s.frames}`
+    )
+  } else {
+    lines.push('state: no-webgl-fallback', `reason: ${failure || 'unknown'}`)
+  }
+  lines.push(`boots: ${boots}  hidden: ${document.hidden}`)
+  if (!debugEl) {
+    // 景は画面の奥（z-index: -1）にあるので、表示は body 直下に別に出す
+    debugEl = document.createElement('pre')
+    debugEl.className = 'atmosphere-debug'
+    debugEl.style.cssText =
+      'position:fixed;z-index:9999;left:8px;bottom:8px;margin:0;padding:8px 10px;pointer-events:none;' +
+      'font:11px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:0;white-space:pre;' +
+      'color:#fff;background:rgba(0,0,0,.78)'
+    document.body.appendChild(debugEl)
+  }
+  debugEl.textContent = lines.join('\n')
+}
+
+const onDark = () => atmosphere?.setDark(!!darkQuery?.matches)
+const onMotion = () => atmosphere?.setStill(!!motionQuery?.matches)
+
+/*
+ * 検証用のパラメータを読む。事前生成したページでは、ハイドレーションの間は URL からクエリが外れており
+ * （Nuxt が後から本来の URL に付け直す）、マウント時に location を見ても取れない。ルートの変化を見て反映する。
+ */
+const route = useRoute()
+const param = (name: string) => {
+  const value = route.query[name]
+  if (value === undefined) return null
+  return String(Array.isArray(value) ? value[0] ?? '' : value ?? '')
+}
+function applyParams() {
+  const nextDebug = param('atmosphere-debug')
+  const nextProbe = param('atmosphere-time')
+  const rebuild = nextProbe !== probe || (nextDebug === '8bit') !== (debugMode === '8bit')
+  debugMode = nextDebug
+  probe = nextProbe
+  if (rebuild && darkQuery) {
+    atmosphere?.destroy(false)
+    atmosphere = null
+    boot()
+  }
+  window.clearInterval(debugTimer)
+  if (debugMode !== null) {
+    report()
+    debugTimer = window.setInterval(report, 500)
+  } else {
+    debugEl?.remove()
+    debugEl = null
+  }
+}
+watch(() => [route.query['atmosphere-debug'], route.query['atmosphere-time']], () => {
+  if (darkQuery) applyParams()
+})
+
+onMounted(() => {
+  darkQuery = window.matchMedia('(prefers-color-scheme: dark)')
+  motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
+  debugMode = param('atmosphere-debug')
+  probe = param('atmosphere-time')
+  boot()
   darkQuery.addEventListener('change', onDark)
   motionQuery.addEventListener('change', onMotion)
+  applyParams()
 })
 
 onBeforeUnmount(() => {
+  window.clearInterval(debugTimer)
+  debugEl?.remove()
+  debugEl = null
   darkQuery?.removeEventListener('change', onDark)
   motionQuery?.removeEventListener('change', onMotion)
   atmosphere?.destroy()

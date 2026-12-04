@@ -32,19 +32,47 @@ const START_TIME = 37 // 最初に見せる構図（秒）
 const STILL_SAMPLES = 40
 const DOLLY_PER_SCREEN = 0.55 // 1 画面ぶんのスクロールでカメラが進む距離
 
+export type AtmosphereState =
+  | 'running'
+  | 'paused-hidden'
+  | 'stopped-slow'
+  | 'reduced-motion-static'
+  | 'fixed-time-static'
+  | 'context-lost'
+
+export interface AtmosphereStats {
+  state: AtmosphereState
+  reason: string
+  tier: number
+  steps: number
+  buffer: string
+  format: string
+  medianMs: number
+  fps: number
+  time: number
+  frames: number
+}
+
 export interface AtmosphereOptions {
   still: boolean
   /** 検証用：静止画を描く時刻（秒）をずらす。still のときだけ使う */
   stillTime?: number
+  /** 検証用：浮動小数バッファを使わず 8bit の経路を通す */
+  force8bit?: boolean
   dark: boolean
   onFirstFrame?: () => void
   onLost?: () => void
+  onRestored?: () => void
+  /** WebGL2 が使えず null を返すとき、その理由 */
+  onFail?: (reason: string) => void
 }
 
 export interface Atmosphere {
   setDark(dark: boolean): void
   setStill(still: boolean): void
-  destroy(): void
+  stats(): AtmosphereStats
+  /** loseContext: false はコンテキスト復帰後の作り直し用（コンテキストは手放さない） */
+  destroy(loseContext?: boolean): void
 }
 
 function mulberry32(seed: number) {
@@ -100,7 +128,14 @@ export function createAtmosphere(
     powerPreference: 'low-power',
     preserveDrawingBuffer: false
   })
-  if (!gl) return null
+  if (!gl) {
+    options.onFail?.('getContext("webgl2") returned null')
+    return null
+  }
+  if (gl.isContextLost()) {
+    options.onFail?.('context is lost at init')
+    return null
+  }
 
   let march: ReturnType<typeof link>
   let composite: ReturnType<typeof link>
@@ -109,6 +144,7 @@ export function createAtmosphere(
     composite = link(gl, COMPOSITE)
   } catch (error) {
     console.warn(error)
+    options.onFail?.(String(error).slice(0, 160))
     return null
   }
 
@@ -134,8 +170,8 @@ export function createAtmosphere(
   gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_T, gl.REPEAT)
   gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_R, gl.REPEAT)
 
-  // 蓄積用のバッファ（2枚を交互に使う）。半精度浮動小数が使えればそれを、なければ 8bit
-  const float = !!gl.getExtension('EXT_color_buffer_float')
+  // 蓄積用のバッファ（2枚を交互に使う）。半精度浮動小数に描ければそれを、だめなら 8bit。
+  // 拡張があっても実際には描けない端末があるので、フレームバッファが完成するかを確かめて決める
   const targets = [0, 1].map(() => {
     const texture = gl.createTexture()!
     gl.bindTexture(gl.TEXTURE_2D, texture)
@@ -148,6 +184,26 @@ export function createAtmosphere(
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0)
     return { texture, framebuffer }
   })
+  const hasFloatExt =
+    !!gl.getExtension('EXT_color_buffer_float') || !!gl.getExtension('EXT_color_buffer_half_float')
+  function define(width: number, height: number, half: boolean) {
+    for (const target of targets) {
+      gl!.bindTexture(gl!.TEXTURE_2D, target.texture)
+      if (half) {
+        gl!.texImage2D(gl!.TEXTURE_2D, 0, gl!.RGBA16F, width, height, 0, gl!.RGBA, gl!.HALF_FLOAT, null)
+      } else {
+        gl!.texImage2D(gl!.TEXTURE_2D, 0, gl!.RGBA8, width, height, 0, gl!.RGBA, gl!.UNSIGNED_BYTE, null)
+      }
+    }
+  }
+  let float = false
+  if (hasFloatExt && !options.force8bit) {
+    define(4, 4, true)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, targets[0].framebuffer)
+    float = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+    gl.getError() // 試し描きの失敗を持ち越さない
+  }
 
   let tier = 0
   let bufferW = 0
@@ -161,14 +217,7 @@ export function createAtmosphere(
     const scale = Math.min(TIERS[tier].scale, MAX_INTERNAL_WIDTH / Math.max(cssW, 1))
     bufferW = Math.max(2, Math.round(cssW * scale))
     bufferH = Math.max(2, Math.round(cssH * scale))
-    for (const target of targets) {
-      gl!.bindTexture(gl!.TEXTURE_2D, target.texture)
-      if (float) {
-        gl!.texImage2D(gl!.TEXTURE_2D, 0, gl!.RG16F, bufferW, bufferH, 0, gl!.RG, gl!.HALF_FLOAT, null)
-      } else {
-        gl!.texImage2D(gl!.TEXTURE_2D, 0, gl!.RGBA8, bufferW, bufferH, 0, gl!.RGBA, gl!.UNSIGNED_BYTE, null)
-      }
-    }
+    define(bufferW, bufferH, float)
     fresh = true
   }
 
@@ -216,6 +265,7 @@ export function createAtmosphere(
     gl!.uniform1f(u.uDolly, dolly)
     gl!.uniform2f(u.uPointer, pointerX, pointerY)
     gl!.uniform1i(u.uSteps, TIERS[tier].steps)
+    gl!.uniform1f(u.uDither, float ? 0 : 1)
     gl!.drawArrays(gl!.TRIANGLES, 0, 3)
     current = 1 - current
     frame++
@@ -260,6 +310,9 @@ export function createAtmosphere(
   let lastTick = 0
   let lastRender = 0
   let halted = false // 最下段でも描けないほど重くて止めた
+  let lost = false
+  let reason = 'init'
+  const renders: number[] = [] // 直近の描画間隔（表示用）
   // 重さの監視：フレーム間隔の中央値で判断する。一時的な引っかかりでは段階を変えない
   const deltas: number[] = []
   let measureFrom = 0 // この時刻までは計測しない（起動直後・段階を変えた直後）
@@ -285,6 +338,7 @@ export function createAtmosphere(
     if (tier < TIERS.length - 1) {
       if (deltas.length >= WINDOW ? median > SLOW_MS : median > HOPELESS_MS) {
         tier++
+        reason = `tier ${tier - 1}→${tier}: median ${median.toFixed(0)}ms`
         deltas.length = 0
         measureFrom = now + 1500
         allocate()
@@ -308,12 +362,17 @@ export function createAtmosphere(
       // いま出ている一枚を残して止める
       stop()
       halted = true
+      reason = `stopped: median > ${HOPELESS_MS}ms for ${HOPELESS_HOLD_MS / 1000}s at lowest tier`
       return
     }
 
     if (now - lastRender < FRAME_MS - 4) return
-    const dt = Math.min((lastRender ? now - lastRender : FRAME_MS) / 1000, 0.1)
+    // 時刻は実時間で進める（遅い端末でも動きの速さは変えない）。長い中断のぶんだけは捨てる
+    const elapsed = lastRender ? now - lastRender : FRAME_MS
+    const dt = Math.min(elapsed / 1000, 0.5)
     lastRender = now
+    renders.push(elapsed)
+    if (renders.length > 30) renders.shift()
 
     if (resize()) measureFrom = now + 1500
     time += dt
@@ -324,14 +383,15 @@ export function createAtmosphere(
     pointerX += (targetX - pointerX) * kp
     pointerY += (targetY - pointerY) * kp
 
+    // 8bit の蓄積は、混ぜる割合が小さいと丸めで更新が止まる（絵が固まる）。大きめに混ぜ、シェーダ側でも丸めを散らす
     if (fresh) converge(6)
-    else renderMarch(0.14)
+    else renderMarch(float ? 0.16 : 0.3)
     renderComposite()
     announce()
   }
 
   function start() {
-    if (raf || still || halted || document.hidden) return
+    if (raf || still || halted || lost || document.hidden) return
     lastTick = 0
     lastRender = 0
     measureFrom = 0
@@ -344,7 +404,13 @@ export function createAtmosphere(
     raf = 0
   }
 
-  const onVisibility = () => (document.hidden ? stop() : start())
+  const onVisibility = () => {
+    if (document.hidden) stop()
+    else start()
+    reason = document.hidden ? 'tab hidden' : 'tab visible'
+  }
+  // bfcache からの復帰など、visibilitychange が来ない経路でも動かし直す
+  const onShow = () => start()
   const onPointer = (event: PointerEvent) => {
     if (event.pointerType !== 'mouse') return
     targetX = (event.clientX / window.innerWidth) * 2 - 1
@@ -361,13 +427,19 @@ export function createAtmosphere(
   const onLost = (event: Event) => {
     event.preventDefault()
     stop()
+    lost = true
+    reason = 'webglcontextlost'
     options.onLost?.()
   }
+  const onRestored = () => options.onRestored?.()
 
   document.addEventListener('visibilitychange', onVisibility)
   window.addEventListener('pointermove', onPointer, { passive: true })
   window.addEventListener('resize', onResize, { passive: true })
+  window.addEventListener('pageshow', onShow)
+  window.addEventListener('focus', onShow)
   canvas.addEventListener('webglcontextlost', onLost)
+  canvas.addEventListener('webglcontextrestored', onRestored)
 
   resize()
   if (still) renderStill()
@@ -381,6 +453,7 @@ export function createAtmosphere(
     setStill(value) {
       if (value === still) return
       still = value
+      reason = `prefers-reduced-motion → ${value ? 'reduce' : 'no-preference'}`
       if (still) {
         stop()
         renderStill()
@@ -389,14 +462,38 @@ export function createAtmosphere(
         start()
       }
     },
-    destroy() {
+    stats() {
+      const sorted = [...renders].sort((a, b) => a - b)
+      const medianMs = sorted.length ? sorted[sorted.length >> 1] : 0
+      let state: AtmosphereState = 'running'
+      if (lost) state = 'context-lost'
+      else if (still) state = options.stillTime !== undefined ? 'fixed-time-static' : 'reduced-motion-static'
+      else if (halted) state = 'stopped-slow'
+      else if (!raf) state = 'paused-hidden'
+      return {
+        state,
+        reason,
+        tier,
+        steps: TIERS[tier].steps,
+        buffer: `${bufferW}x${bufferH} → ${canvas.width}x${canvas.height}`,
+        format: float ? 'RGBA16F' : 'RGBA8',
+        medianMs,
+        fps: medianMs ? 1000 / medianMs : 0,
+        time,
+        frames: frame
+      }
+    },
+    destroy(loseContext = true) {
       stop()
       window.clearTimeout(resizeTimer)
       document.removeEventListener('visibilitychange', onVisibility)
       window.removeEventListener('pointermove', onPointer)
       window.removeEventListener('resize', onResize)
+      window.removeEventListener('pageshow', onShow)
+      window.removeEventListener('focus', onShow)
       canvas.removeEventListener('webglcontextlost', onLost)
-      gl.getExtension('WEBGL_lose_context')?.loseContext()
+      canvas.removeEventListener('webglcontextrestored', onRestored)
+      if (loseContext) gl.getExtension('WEBGL_lose_context')?.loseContext()
     }
   }
 }
