@@ -26,6 +26,8 @@
             exact-active-class="nav-link--active"
             >{{ $localize('紹介', 'About') }}</nuxt-link
           >
+          <!-- 紹介ページの目次（md 以上のみ表示。components/Index/Toc.vue） -->
+          <index-toc v-if="route.path === '/'" variant="sidebar" />
           <nuxt-link
             class="nav-link"
             to="/works"
@@ -221,6 +223,7 @@
 </style>
 
 <script setup lang="ts">
+const route = useRoute()
 const locale = useLocale()
 locale.value = useDefaultLocale().value
 

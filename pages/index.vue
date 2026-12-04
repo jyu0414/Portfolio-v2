@@ -2,10 +2,12 @@
   <div>
     <div itemscope itemtype="http://schema.org/Person">
       <index-hero />
-      <index-profile />
+      <!-- 目次：md 未満はここに横一列で。md 以上はサイドバー（app.vue）に入れ子で出す -->
+      <index-toc variant="inline" class="md:hidden" />
+      <index-profile id="profile" />
     </div>
-    <index-biography />
-    <index-career />
+    <index-biography id="biography" />
+    <index-career id="career" />
     <!-- 活動（activity）欄は非表示（2026-07 オーナー指示）。データ取得ごと止めるため描画自体を外す -->
   </div>
 </template>

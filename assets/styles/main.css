@@ -322,6 +322,68 @@
   }
 
   /*
+   * 開閉ボタン（経歴の「すべて表示」、プロフィールの「続きを読む」など）。
+   * 十字の目盛り（＋）は、開くと縦の線が消えて「−」になる。文字には細い下線。
+   */
+  .disclosure {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding-block: 0.5rem;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    color: inherit;
+    cursor: pointer;
+  }
+  .disclosure__icon {
+    position: relative;
+    flex: none;
+    width: 0.75rem;
+    height: 0.75rem;
+  }
+  .disclosure__icon::before,
+  .disclosure__icon::after {
+    content: '';
+    position: absolute;
+    background-color: currentColor;
+  }
+  .disclosure__icon::before {
+    left: 0;
+    right: 0;
+    top: calc(50% - 0.5px);
+    height: 1px;
+  }
+  .disclosure__icon::after {
+    top: 0;
+    bottom: 0;
+    left: calc(50% - 0.5px);
+    width: 1px;
+    transition: transform 320ms var(--ease-ink);
+  }
+  .disclosure[aria-expanded='true'] .disclosure__icon::after {
+    transform: scaleY(0);
+  }
+  .disclosure__label {
+    text-decoration-line: underline;
+    text-decoration-color: #adafb8;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.3em;
+    transition: text-decoration-color var(--dur-micro) ease;
+  }
+  .disclosure:hover .disclosure__label {
+    text-decoration-color: currentColor;
+  }
+  .disclosure__count {
+    color: color-mix(in srgb, currentColor 64%, transparent);
+    font-variant-numeric: tabular-nums;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .disclosure__icon::after {
+      transition: none;
+    }
+  }
+
+  /*
    * 本文リンク：secondary の下線の上を、hover で本文色の線が左から引き直す。
    * アイコンだけのリンクと .no-underline（連絡先カード）は対象外。
    */
