@@ -1,6 +1,6 @@
 <template>
   <div>
-    <h1 class="hairline-heading inline-block">
+    <h1 class="section-heading">
       {{ $localize('作品', 'Works') }}
     </h1>
 
@@ -52,9 +52,11 @@
         >
           <li v-for="link in item.link" :key="link._id" class="work__ref">
             <font-awesome-icon icon="link" class="work__ref-icon" aria-hidden="true" />
-            <a :href="link.url" target="_blank" rel="noopener noreferrer">{{
-              $localize(link.title, link.titleEnglish)
-            }}</a>
+            <span
+              ><a :href="link.url" target="_blank" rel="noopener noreferrer">{{
+                $localize(link.title, link.titleEnglish)
+              }}</a></span
+            >
           </li>
           <li v-for="study in item.paper" :key="study._id" class="work__ref">
             <font-awesome-icon
@@ -62,10 +64,12 @@
               class="work__ref-icon"
               :title="$localize('論文', 'Paper')"
             />
-            <underlined-link
-              :link="study.link"
-              :label="$localize(study.title, study.titleEnglish)"
-            />
+            <span>
+              <underlined-link
+                :link="study.link"
+                :label="$localize(study.title, study.titleEnglish)"
+              />
+            </span>
           </li>
           <li v-for="award in item.award" :key="award._id" class="work__ref">
             <font-awesome-icon
@@ -141,8 +145,10 @@ const works = computed(() => {
   padding-block: 3rem;
   border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent);
 }
+/* 1件目は見出しの引出線が上の罫を兼ねる */
 .work:first-of-type {
-  margin-top: 1.5rem;
+  border-top: none;
+  padding-top: 2rem;
 }
 @media (min-width: 1024px) {
   .work {

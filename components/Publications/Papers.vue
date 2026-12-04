@@ -2,7 +2,7 @@
   <div>
     <indent-article>
       <template v-slot:title>
-        <span class="hairline-heading inline-block">{{ $localize('研究成果', 'Papers') }}</span>
+        {{ $localize('研究成果', 'Papers') }}
       </template>
       <template v-slot:content>
         <p class="papers-legend">

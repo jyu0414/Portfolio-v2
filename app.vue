@@ -100,9 +100,18 @@
   transition: color 150ms ease;
 }
 @media (max-width: 767px) {
-  /* モバイルの現在地：区切り線の上に重なる 1px の下線 */
-  .nav-link--active {
-    box-shadow: inset 0 -1px 0 currentColor;
+  /* モバイルの現在地：区切り線の上に重なる 1px の下線。ページ遷移時は項目間を滑る */
+  .nav-link {
+    position: relative;
+  }
+  .nav-link--active::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    bottom: -1px;
+    height: 1px;
+    background-color: currentColor;
+    view-transition-name: nav-mark;
   }
 }
 
@@ -135,17 +144,63 @@
     align-items: center;
     gap: 0.75rem;
   }
-  /* 現在地の印：朱の短い横線（静的。§3.1 の accent 用途） */
+  /*
+   * 現在地の印：朱の短い横線（§3.1 の accent 用途）。
+   * 非アクティブの項目は hover / focus で secondary の短い目盛りが伸びる。
+   * ページ遷移時は view-transition-name により旧位置から新位置へ移る。
+   */
   .nav-link::before {
     content: '';
+    flex: none;
     width: 1.25rem;
     height: 1px;
-    background-color: #b0463c;
-    opacity: 0;
-    transition: opacity 150ms ease;
+    background-color: #adafb8;
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 320ms var(--ease-ink);
   }
-  .nav-link--active::before {
-    opacity: 1;
+  .nav-link:hover::before,
+  .nav-link:focus-visible::before {
+    transform: scaleX(0.4);
+  }
+  .nav-link--active::before,
+  .nav-link--active:hover::before {
+    background-color: #b0463c;
+    transform: none;
+    transition: none;
+    view-transition-name: nav-mark;
+  }
+
+  /* 余白の罫：読み進めた分だけ、サイドバーと本文の間に 1px の線が上から引かれる */
+  @supports (animation-timeline: scroll()) {
+    .site-header::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      right: -1.25rem;
+      width: 1px;
+      background-color: var(--line-faint);
+      transform: scaleY(0);
+      transform-origin: center top;
+      animation-name: rule-draw-y;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: scroll(root block);
+    }
+  }
+}
+@media (min-width: 1024px) {
+  .site-header::after {
+    right: -2rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-link::before {
+    transition: none;
+  }
+  .site-header::after {
+    display: none;
   }
 }
 

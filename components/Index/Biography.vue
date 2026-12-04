@@ -10,6 +10,7 @@
         <li
           v-for="row in rows"
           :key="row.item._id"
+          v-reveal
           class="ledger__row"
           :class="{ 'ledger__row--continued': row.sameYear }"
         >

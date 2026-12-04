@@ -3,7 +3,7 @@
     <template v-slot:title>{{ $localize('職歴', 'Career') }}</template>
     <template v-slot:content>
       <ol class="ledger ledger--3col">
-        <li v-for="item in career" :key="item._id" class="ledger__row">
+        <li v-for="item in career" :key="item._id" v-reveal class="ledger__row">
           <ledger-period
             :begin="item.beginDate"
             :end="item.endDate"

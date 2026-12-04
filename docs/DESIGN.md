@@ -34,8 +34,11 @@
   Tailwind 4 への移行は設定方式が CSS ベースに変わるため別作業
 - **コンテンツ**: portfolio-cms（Firebase製ヘッドレスCMS、`composables/newt/index.ts`）
   → **Newt からの移行は完了済み**（§5・§6）。Newt CMS への依存は撤去済み
-- **フォント**: Adobe Fonts（Typekit kit `idj6pes`）の ten-mincho-text。
-  `plugins/index.js` の `$adobeFonts` で各ページ `onMounted` 時にロード
+- **フォント**: Google Fonts の **Shippori Mincho**（400/500/700）。`nuxt.config.ts` の `app.head.link` で
+  preconnect + CSS を HTML から直接読む（2026-12 に Adobe Fonts の JS 後読みから変更。表示が遅く字形が途中で入れ替わっていた）。
+  日本語は unicode-range で分割配信され、使う字の分だけ読み込まれる（トップで約54ファイル・約340KB）。
+  @nuxt/fonts での自己ホストも試したが、ビルド時に fonts.google.com のメタデータ取得が必要で、取得できないと書体なしで
+  ビルドが通ってしまうため見送った
 - アイコン: FontAwesome 7（solid/brands。`plugins/fontawesome.ts` で使用アイコンのみ登録）
 - SEO: nuxt-jsonld（Person schema）、ページ毎の useHead、OGP画像は `public/ogp.png`
 - 計測: vue-gtag 3（`plugins/analytics.client.ts`。`createGtag` + `pageTracker.router` でページ遷移を計測）
@@ -62,7 +65,7 @@
 
 ### 3.2 タイポグラフィ（`assets/styles/main.css`）
 
-- 明朝体（ten-mincho）を全面使用。`font-feature-settings: "palt"` + `letter-spacing: 0.03em`
+- 明朝体（Shippori Mincho）を全面使用。`font-feature-settings: "palt"` + `letter-spacing: 0.03em`
 - 段落は `text-indent: 2em` の字下げ + `leading-loose`（アカデミックな組版が本サイトの個性）
 - リンクは細い下線（`decoration-1` + `underline-offset 0.2em`）、
   hoverで下線色が primary/white に遷移
@@ -80,7 +83,7 @@
   ステートメントに長い欧文を入れる場合はここを見直すこと
 - 縦組で長さを指定するときは物理プロパティ（`height`）を使い、`inline-size` と併記しない。
   ビルド時の CSS 最適化が宣言を並べ替え、後勝ちが崩れる（実際に起きた）
-- **Adobe Fonts（ten-mincho-text）で縦組の約物（、。「」）とルビが正しく出るかは、本番環境で目視確認すること**。
+- **Shippori Mincho で縦組の約物（、。「」）とルビが正しく出るかは、本番環境で目視確認すること**。
   縦組用の字形・寸法を持たないフォントにフォールバックすると字が重なる
 
 ### 3.3 インタラクション
@@ -90,7 +93,8 @@
 - nav は現在ページのみ濃色、他は `#ADAFB8`（`app.vue` の scoped style）。
   md 以上は左サイドバーの縦一列で、現在地に朱の短い横線。モバイルは4等分の横並びで、現在地に 1px の下線
 - `:focus-visible` は accent 2px アウトライン、`::selection` はネイビー系（ダークで反転）
-- ホバーは「淡い背景 / 下線 / 色の濃化」まで。拡大・シャドウ・バウンス等は使わない
+- 約物は `$typeset`（`plugins/index.js`）で整える：CMS 本文の半角 `"…"` を和文は「…」、欧文は “…” に。
+  欧文の段落は字下げしない。和欧間の空きは `text-autospace`（対応ブラウザのみ）
 
 ### 3.4 レイアウト
 
@@ -117,7 +121,25 @@
 「生きているもの」（呼吸のテンポで動き続ける生成線画）の2種類に区別して扱う。
 色は §3.1 のトークンのみ: 線はライトで primary、ダークで white。
 accent は静的な用途（氏名・focus）に予約済みのため、
-**3D・アニメーションでは使わない**。
+**3D・アニメーションでは使わない**。例外は「描かない・脈動させない」範囲での
+位置の移動（ナビの現在地の印がページ遷移で滑る）と、最後に置く（ヒーローの朱の罫＝落款）のみ。
+
+#### 実装済みのモーション「罫と墨」（2026-12）
+
+- **罫（線）は引かれる**：軸方向に伸びる。見出しの引出線（`.section-heading`）と波打つ罫線は
+  scroll-driven animations（`animation-timeline: view()`）でスクロールに合わせて引かれる。
+  md 以上ではサイドバー右の 1px が読み進めた分だけ伸びる（`scroll(root)`）。非対応環境では引かれた状態で静止
+- **墨（文字・写真）は置かれる**：読む向きのマスクワイプ（`@property --reveal`）。移動・拡大はしない
+  （例外：ヒーロー写真の 4.5% の落ち着き）。台帳の行は罫線ごと左→右、その他は上→下
+- **ヒーロー**：下書き線 → 写真が上から開く → 氏名を一字ずつ上→下に（120ms 間隔）→ ルビ → 本文 → 朱の罫。
+  書体（Shippori Mincho）と写真の読み込みを待ってから開始（書体は上限1.2秒）
+- **ページ遷移**：View Transitions（`experimental.viewTransition`）。新ページを溶かし込み、現在地の印は
+  `linear()` のばねで移動。`plugins/view-transition-scroll.client.ts` でスクロール位置を撮影前に合わせる
+- **リンク**：hover で本文色の下線が左から引き直される（`box-decoration-break: clone` で折り返しにも対応）
+- **生成線画**：層流（水平から ±0.42π）、両端が紙に溶ける、初回のみ左→右に描かれる
+- トークンは `main.css` の `:root`（`--ease-ink` / `--ease-rule` / `--spring-soft` / `--dur-*`）。
+  scroll-driven は shorthand の `animation` を使わず longhand で書く（shorthand が `animation-timeline` を消す）
+- reduced-motion ではすべて最初から表示、遷移なし
 
 #### 演出の4階層
 
@@ -212,6 +234,16 @@ accent は静的な用途（氏名・focus）に予約済みのため、
 
 各 Phase とも §8 の観点に加え reduced-motion / WebGL 無効環境 /
 低スペックモバイル（連続アニメーションの CPU 負荷・発熱）での確認を必須とする。
+
+### 3.6 一覧（台帳 ledger）・作品
+
+- 経歴・職歴・出版などの一覧は `<table>` を使わず `.ledger`（`assets/styles/main.css`）で組む。
+  段組みは画面幅ではなく**置かれた枠の幅**（container queries）で決める：
+  狭い＝縦積み / 30rem〜＝日付｜本文 / 50rem〜＝日付｜本文｜補足（`.ledger--3col`）
+- 日付は言語に依らず `2024.07` の等幅数字（`$localizedDate().numeric`）。期間は `LedgerPeriod.vue`
+- 補足・日付の色は `#ADAFB8`（白地で約2:1）ではなく、本文色を 64% に薄めた色（約4.6:1）
+- 作品ページは 画像｜本文 の2段（lg〜）、画像は 4:3 の枠。CMS の width/height を img に渡して CLS を防ぐ
+- ホバーは「淡い背景 / 下線 / 色の濃化」まで。拡大・シャドウ・バウンス等は使わない
 
 ## 4. 多言語（JA/EN）
 

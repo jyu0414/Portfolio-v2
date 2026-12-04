@@ -183,43 +183,41 @@
   }
 }
 
-@layer components {
-  /*
-   * Hairline heading underline (Tier 1: 線の描画).
-   * Draws left-to-right once, on mount, under a section title.
-   * Used sparingly: the works/publications page titles and the
-   * shared IndentArticle section headings only.
-   */
-  .hairline-heading {
-    position: relative;
-    padding-bottom: 0.5rem;
-  }
-  .hairline-heading::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    bottom: 0;
-    width: 100%;
-    height: 1px;
-    transform: scaleX(0);
-    transform-origin: left;
-    background-color: #0c2340;
-    animation: hairline-grow 700ms cubic-bezier(0.16, 1, 0.3, 1) 150ms both;
-  }
-  @media (prefers-color-scheme: dark) {
-    .hairline-heading::after {
-      background-color: #ffffff;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .hairline-heading::after {
-      animation: none;
-      transform: scaleX(1);
-    }
+/* ==========================================================================
+ * Motion —「罫と墨」(DESIGN.md §3.5)
+ *   罫（線）は引かれる：軸方向に伸びる。スクロールで引く線は scroll-driven。
+ *   墨（文字・写真）は置かれる：読む向きのワイプ。移動・拡大はしない。
+ * ========================================================================== */
+@property --reveal {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 120%;
+}
+
+:root {
+  /* easing */
+  --ease-ink: cubic-bezier(0.22, 1, 0.36, 1); /* 墨が入る：速く入り長く落ち着く */
+  --ease-rule: cubic-bezier(0.65, 0, 0.35, 1); /* 罫を引く：起筆と終筆で減速 */
+  /* 臨界減衰のばね（行き過ぎなし）と、ごく弱い減衰振動（行き過ぎ 1.5%） */
+  --spring-settle: linear(0, 0.083 5%, 0.246 10%, 0.417 15%, 0.566 20%, 0.686 25%, 0.777 30%, 0.844 35%, 0.893 40%, 0.927 45%, 0.95 50%, 0.967 55%, 0.978 60%, 0.9851 65%, 0.9901 70%, 0.9935 75%, 0.9957 80%, 0.9972 85%, 0.9982 90%, 0.9988 95%, 1);
+  --spring-soft: linear(0, 0.082 4.2%, 0.256 8.3%, 0.448 12.5%, 0.621 16.7%, 0.76 20.8%, 0.861 25%, 0.931 29.2%, 0.974 33.3%, 0.9986 37.5%, 1.0106 41.7%, 1.0148 45.8%, 1.0147 50%, 1.0125 54.2%, 1.0096 58.3%, 1.0068 62.5%, 1.0045 66.7%, 1.0027 70.8%, 1.0014 75%, 1.0006 79.2%, 1.0002 83.3%, 0.9999 87.5%, 0.9998 91.7%, 0.9998 95.8%, 1);
+  /* duration */
+  --dur-micro: 150ms; /* Tier 0 */
+  --dur-ink: 700ms; /* 一行・一項目に墨が入る */
+  --dur-rule: 900ms; /* 罫を一本引く */
+  --dur-sheet: 1300ms; /* 面（本文ブロック・写真）が現れる */
+  --stagger: 60ms;
+  /* line colours */
+  --line-ink: #0c2340;
+  --line-faint: rgb(173 175 184 / 0.5);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --line-ink: #ffffff;
   }
 }
 
-@keyframes hairline-grow {
+@keyframes rule-draw-x {
   from {
     transform: scaleX(0);
   }
@@ -227,29 +225,156 @@
     transform: scaleX(1);
   }
 }
+@keyframes rule-draw-y {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@keyframes rule-unclip {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
 
 @layer components {
   /*
-   * Scroll-linked reveal (Tier 1: 線の描画). Applied via the v-reveal
-   * directive (plugins/reveal.client.ts) to list items on works/publications.
-   * Starts hidden, fades/rises into place once, the first time it enters
-   * the viewport. transform-only so it never affects layout (no CLS).
+   * 見出し＋引出線。見出しの右に 1px の罫が本文幅いっぱいまで伸びる。
+   * 対応ブラウザではスクロールに合わせて引かれ、それ以外では最初から引かれている。
+   */
+  .section-heading {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+  }
+  .section-heading::after {
+    content: '';
+    flex: 1 1 0;
+    min-width: 2rem;
+    height: 1px;
+    background-color: var(--line-faint);
+    transform-origin: left center;
+  }
+
+  /*
+   * v-reveal（plugins/reveal.client.ts）: 墨のワイプ。
+   * 既定は上→下、台帳の行（.ledger__row）は罫線ごと左→右。
+   * 完了後は --done でマスクを外し、常時のマスク層を残さない。
    */
   .reveal-item {
-    opacity: 0;
-    transform: translateY(8px);
-    transition: opacity 700ms cubic-bezier(0.16, 1, 0.3, 1),
-      transform 700ms cubic-bezier(0.16, 1, 0.3, 1);
+    --reveal: 0%;
+    mask-image: linear-gradient(
+      var(--wipe-dir, to bottom),
+      #000 calc(var(--reveal) - 20%),
+      transparent var(--reveal)
+    );
+    transition: --reveal var(--dur-ink) var(--ease-ink)
+      calc(var(--reveal-i, 0) * var(--stagger));
+  }
+  .ledger__row.reveal-item {
+    --wipe-dir: to right;
   }
   .reveal-item--visible {
-    opacity: 1;
-    transform: translateY(0);
+    --reveal: 120%;
+  }
+  .reveal-item--done {
+    mask-image: none;
+    transition: none;
   }
   @media (prefers-reduced-motion: reduce) {
     .reveal-item {
-      opacity: 1;
-      transform: none;
+      --reveal: 120%;
+      mask-image: none;
       transition: none;
     }
   }
+
+  /*
+   * 本文リンク：secondary の下線の上を、hover で本文色の線が左から引き直す。
+   * アイコンだけのリンクと .no-underline（連絡先カード）は対象外。
+   */
+  main a:not(.no-underline):not(:has(> svg)) {
+    text-decoration-line: none;
+    background-image: linear-gradient(var(--line-ink), var(--line-ink)),
+      linear-gradient(#adafb8, #adafb8);
+    background-repeat: no-repeat;
+    background-position: 100% 100%, 0 100%;
+    background-size: 0% 1px, 100% 1px;
+    padding-bottom: 0.12em;
+    /* 折り返した各行に下線を引く */
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    transition: background-size 420ms var(--ease-ink);
+  }
+  main a:not(.no-underline):not(:has(> svg)):hover,
+  main a:not(.no-underline):not(:has(> svg)):focus-visible {
+    background-position: 0 100%, 0 100%;
+    background-size: 100% 1px, 100% 1px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    main a:not(.no-underline):not(:has(> svg)) {
+      transition: none;
+    }
+  }
+}
+
+/* スクロールで引く罫（scroll-driven animations）。非対応環境では引かれた状態のまま */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .section-heading::after {
+      animation-name: rule-draw-x;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 30%;
+    }
+    .wavy-rule {
+      animation-name: rule-unclip;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 35%;
+    }
+  }
+}
+
+/* ページ遷移（View Transitions。nuxt.config.ts の experimental.viewTransition） */
+@keyframes vt-ink-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* 旧ページは動かさず、新ページをその上に溶かし込む（変わらない部分はちらつかない） */
+  ::view-transition-old(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+  ::view-transition-new(root) {
+    animation: vt-ink-in 320ms linear both;
+    mix-blend-mode: normal;
+  }
+  /* 現在地の印は、旧位置から新位置へばねで移る */
+  ::view-transition-group(nav-mark) {
+    animation-duration: 520ms;
+    animation-timing-function: var(--spring-soft);
+  }
+  ::view-transition-old(nav-mark) {
+    display: none;
+  }
+  ::view-transition-new(nav-mark) {
+    animation: none;
+  }
+}
+
+/* 縦組のステートメント内のリンクは下端に線を引けないため、通常の下線に戻す */
+main .hero .hero__statement a {
+  background-image: none;
+  padding-bottom: 0;
+  text-decoration-line: underline;
 }

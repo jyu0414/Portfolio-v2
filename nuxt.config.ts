@@ -7,6 +7,10 @@ export default defineNuxtConfig({
     dirs: ['composables/**']
   },
   ssr: true,
+  // ページ遷移に View Transitions を使う（DESIGN.md §3.5）。reduced-motion では Nuxt が自動で無効にする
+  experimental: {
+    viewTransition: true
+  },
   runtimeConfig: {
     public: {
       // portfolio-cms (Firebase) の Firestore プロジェクトID。公開readのため秘密ではないが、
