@@ -61,7 +61,7 @@ const photo = ref<HTMLImageElement | null>(null)
 onMounted(() => {
   if (photo.value?.complete) photoReady.value = true
   const font = document.fonts?.load
-    ? document.fonts.load('500 1em "Shippori Mincho"', '佐々木雄司').catch(() => [])
+    ? document.fonts.load('400 1em "Shippori Mincho"', '佐々木雄司').catch(() => [])
     : Promise.resolve([])
   const cap = new Promise((resolve) => window.setTimeout(resolve, 1200))
   Promise.race([font, cap]).then(() => {
@@ -112,15 +112,19 @@ onMounted(() => {
   }
 }
 
-/* ---------- 氏名（縦組） ---------- */
+/* ---------- 氏名（縦組） ----------
+ * 主張しすぎない「印」として置く（2026-12 オーナー指示で控えめに）：
+ * 字は小さく細く、字間を空けて墨をわずかに薄める。ステートメントが主役になるよう、氏名は静かな軸に留める */
 .hero__name {
   grid-area: name;
   margin: 0;
   writing-mode: vertical-rl;
-  font-size: 3.25rem;
+  font-size: 2.5rem;
   line-height: 1;
-  letter-spacing: 0.14em;
-  font-weight: 500;
+  letter-spacing: 0.2em;
+  font-weight: 400;
+  /* 墨を一段薄く（primary / white の 88%）。読みやすさは保つ */
+  color: color-mix(in srgb, currentColor 88%, transparent);
   /* palt は横組用。縦組の氏名は全角送り（vpal はフォールバック書体で字が重なるため使わない） */
   font-feature-settings: normal;
   white-space: nowrap;
@@ -133,7 +137,8 @@ onMounted(() => {
 }
 .hero__name rt {
   font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
-  font-size: 0.2em;
+  /* 氏名を小さくした分、比率を上げてルビの実寸（約 10〜15px）を保つ */
+  font-size: 0.25em;
   letter-spacing: 0.32em;
   font-weight: 400;
   color: #adafb8;
@@ -141,12 +146,12 @@ onMounted(() => {
 }
 @media (min-width: 768px) {
   .hero__name {
-    font-size: 4.25rem;
+    font-size: 3.25rem;
   }
 }
 @media (min-width: 1280px) {
   .hero__name {
-    font-size: 5rem;
+    font-size: 3.75rem;
   }
 }
 
