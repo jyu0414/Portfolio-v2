@@ -271,7 +271,7 @@ Newt 終了（2026年10月）前に実施済み。実装は
 | データ取得 | 各コンポーネントの setup で `await fetch*()` を直接呼ぶ | 本文は `<client-only>` 内なのでクライアントでのみ実行され、実害はない。SSR 化（§4・§9）する際は `useAsyncData` に置き換えること |
 | `<client-only>` ラッパー | 本文がSSRされずSEO的に不利（metaはSSRされる） | 意図的（§4）。外す場合は locale 設計とセット |
 | meta description | 全ページに日英連結の長文を重複記述 | 実害は小さい。整理するなら検索結果表示を確認しながら |
-| `.output` コミット運用 | ビルド成果物をリポジトリにコミットしてデプロイ | ソース変更のPRには含めない。デプロイ時に `npm run build` で再生成（[過去の経緯](https://github.com/jyu0414/Portfolio-v2/pull/1)） |
+| `.output` コミット運用（2026-12 廃止） | かつてビルド成果物をリポジトリにコミットしてデプロイしていた | Cloudflare Pages が自前でビルドするため廃止し、`.gitignore` に追加。**コミットされた古い `.output/public/index.html` が `nuxt generate` の出力 `dist/index.html` を上書きし、存在しない旧 JS を読みに行って真っ白になった**（2026-12 に発生）。今後も `.output` / `dist` はコミットしない（[過去の経緯](https://github.com/jyu0414/Portfolio-v2/pull/1)） |
 | Twitter 表記 | X への改名未対応 | 対応する場合はアイコン・URL・useHead をまとめて |
 
 ## 8. 検証手順
