@@ -1,5 +1,5 @@
 // https://nuxt.com/docs/api/nuxt-config
-import { SITE_DESCRIPTION, descriptionMeta } from './composables/siteMeta'
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, descriptionMeta, imageMeta } from './composables/siteMeta'
 
 export default defineNuxtConfig({
   compatibilityDate: '2026-12-01',
@@ -36,10 +36,10 @@ export default defineNuxtConfig({
   app: {
     head: {
       htmlAttrs: {
-        prefix:
-          'og: http://ogp.me/ns# fb: http://ogp.me/ns/fb# website: http://ogp.me/ns/website#'
+        prefix: 'og: https://ogp.me/ns#'
       },
-      title: 'SASAKI, Yuji',
+      // 既定値（各ページは composables/pageMeta.ts の usePageMeta で title・説明・og:title・og:url・canonical を上書きする）
+      title: SITE_NAME,
       meta: [
         {
           key: 'theme-color-light',
@@ -53,74 +53,21 @@ export default defineNuxtConfig({
           content: '#0C2340',
           media: '(prefers-color-scheme: dark)'
         },
-        {
-          key: 'og:locale',
-          property: 'og:locale',
-          content: 'ja_JP'
-        },
-        {
-          key: 'og:locale:alternate-ja',
-          property: 'og:locale:alternate',
-          content: 'ja_JP'
-        },
-        {
-          key: 'og:locale:alternate-en-us',
-          property: 'og:locale:alternate',
-          content: 'en_US'
-        },
-        {
-          key: 'og:locale:alternate-en-gb',
-          property: 'og:locale:alternate',
-          content: 'en_GB'
-        },
-        {
-          key: 'og:image',
-          property: 'og:image',
-          content: 'https://sasaki.dev/ogp.png'
-        },
-        {
-          name: 'twitter:card',
-          content: 'summary_large_image'
-        },
-        {
-          name: 'twitter:creator',
-          content: '@pochidev001'
-        },
-        {
-          name: 'twitter:site',
-          content: '@pochidev001'
-        },
-        {
-          name: 'twitter:image',
-          content: 'https://sasaki.dev/ogp.png'
-        },
-        {
-          key: 'og:title',
-          property: 'og:title',
-          content: 'Official Website - SASAKI, Yuji'
-        },
-        {
-          key: 'og:type',
-          property: 'og:type',
-          content: 'website'
-        },
-        {
-          key: 'og:url',
-          property: 'og:url',
-          content: 'https://sasaki.dev/'
-        },
-        {
-          key: 'og:site_name',
-          property: 'og:site_name',
-          content: 'Portfolio of SASAKI, Yuji'
-        },
-        // 説明文は composables/siteMeta.ts にまとめてある（ページごとに上書きする）
+        // OGP（DESIGN.md §2「SEO」）。値は composables/siteMeta.ts にまとめてある
+        { key: 'og:type', property: 'og:type', content: 'website' },
+        { key: 'og:site_name', property: 'og:site_name', content: SITE_NAME },
+        { key: 'og:title', property: 'og:title', content: SITE_NAME },
+        { key: 'og:url', property: 'og:url', content: SITE_URL + '/' },
+        { key: 'og:locale', property: 'og:locale', content: 'ja_JP' },
+        { key: 'og:locale:alternate', property: 'og:locale:alternate', content: 'en_US' },
+        ...imageMeta(),
+        { key: 'twitter:card', name: 'twitter:card', content: 'summary_large_image' },
+        { key: 'twitter:site', name: 'twitter:site', content: '@pochidev001' },
+        { key: 'twitter:creator', name: 'twitter:creator', content: '@pochidev001' },
         ...descriptionMeta(SITE_DESCRIPTION.ja),
+        { key: 'author', name: 'author', content: '佐々木 雄司' },
         {
-          name: 'author',
-          content: 'SASAKI, Yuji'
-        },
-        {
+          key: 'keywords',
           name: 'keywords',
           content:
             '佐々木,雄司,Yuji,Sasaki,教育工学,創造性,ユーザインタフェース,Bridge UI,広島大学,Hiroshima University,関西学院,慶應義塾大学,Human-Computer Interaction,UI,User Interface,UX,Educational Technology,Creativity'
@@ -134,21 +81,6 @@ export default defineNuxtConfig({
         // （読み込み画面が本文を覆っている間に届けばよく、最初の描画を待たせない。DESIGN.md §3.8）
         { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
         { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
-        {
-          rel: 'alternate',
-          href: 'https://sasaki.dev/',
-          hreflang: 'en'
-        },
-        {
-          rel: 'alternate',
-          href: 'https://sasaki.dev/',
-          hreflang: 'ja'
-        },
-        {
-          rel: 'alternate',
-          href: 'https://sasaki.dev/',
-          hreflang: 'x-default'
-        },
         {
           rel: 'icon',
           type: 'image/svg+xml',

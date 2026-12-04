@@ -41,7 +41,16 @@
   @nuxt/fonts での自己ホストも試したが、ビルド時に fonts.google.com のメタデータ取得が必要で、取得できないと書体なしで
   ビルドが通ってしまうため見送った
 - アイコン: FontAwesome 7（solid/brands。`plugins/fontawesome.ts` で使用アイコンのみ登録）
-- SEO: nuxt-jsonld（Person schema）、ページ毎の useHead、OGP画像は `public/ogp.png`
+- SEO: nuxt-jsonld（Person schema）、ページ毎の head は `usePageMeta()`（`composables/pageMeta.ts`）。
+  値（サイト名・説明・OGP 画像）は `composables/siteMeta.ts` にまとめる。
+  **クローラーが読むのは事前生成の静的 HTML の head だけ**で、事前生成時は表示言語が決まらないため、
+  サーバーでは既定の日本語（`lang="ja"`・`og:locale` ja_JP / alternate en_US）で書き、クライアントで表示言語に合わせる。
+  og:url と canonical はページごとの絶対 URL。og:site_name は「佐々木 雄司 — Yuji Sasaki」
+- OGP 画像（2026-12 更新）：1200×630。紙の地に「霧と光」（サイトのシェーダの一枚）、中央に縦組の氏名とルビ、
+  左に縦組の肩書き、上下の罫（下は寸法線）、右下に sasaki.dev。朱は肩書きの頭の短い罫（落款）一本だけ。
+  トップは `public/ogp.png`、作品・出版・連絡は右上に縦組の見出しを置いた `ogp-works.png` 等。
+  原稿は `scripts/ogp/template.html`、`node scripts/ogp/render.mjs` で作り直す（Playwright を手元に入れて実行。依存には入れない）。
+  氏名と肩書きは正方形に切り抜かれても残るよう中央 630px 幅に、その他も中央 1000×520 に収める
 - 計測: vue-gtag 3（`plugins/analytics.client.ts`。`createGtag` + `pageTracker.router` でページ遷移を計測）
 
 ## 3. デザイン原則（このサイトの「テイスト」の定義）
