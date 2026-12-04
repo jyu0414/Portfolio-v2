@@ -43,7 +43,7 @@ for (const v of VARIANTS) {
   const ok = await page.evaluate(async () => {
     await document.fonts.ready
     const text = document.body.innerText
-    const faces = ['500 70px "Shippori Mincho"', '400 23px "Shippori Mincho"', '400 22px "IBM Plex Mono"']
+    const faces = ['500 38px "Shippori Mincho"', '400 15px "Shippori Mincho"', '400 15px "IBM Plex Mono"']
     await Promise.all(faces.map((f) => document.fonts.load(f, text)))
     return faces.every((f) => document.fonts.check(f, text))
   })

@@ -1,16 +1,15 @@
 <!doctype html>
 <!--
   OGP 画像（1200×630）の原稿。scripts/ogp/render.mjs が Playwright で開いて撮る。
-  ?label=作品 のように渡すと右上に縦組の見出しを置く（ページ別の画像）。無ければトップ用。
+  ?label=作品&en=WORKS のように渡すと右上に小さな縦組の見出しを置く（ページ別の画像）。無ければトップ用。
 
-  構図（DESIGN.md §3）
-  - 地は「紙」。背景の fog.jpg はサイトの「霧と光」のシェーダをそのまま撮った一枚
-    （ライト、?atmosphere-time=6、1200×630。撮り方は render.mjs の冒頭）
-  - 中央に縦組の氏名「佐々木 雄司」とローマ字のルビ。その左に肩書きを縦組で
-  - 上下の罫（下は連絡ページと同じ寸法線）、右下に sasaki.dev
-  - 朱（#B0463C）は氏名の下の短い罫（落款）一本だけ
-  - 主要な要素は中央の 1000×520（X・Facebook・LINE・Slack の切り抜きに耐える範囲）に、
-    氏名と肩書きは正方形に切り抜かれても残るよう中央の 630 幅に収める
+  方針（2026-12 オーナー指示「名前がうるさすぎて主張が強い。もっと奥ゆかしく」）
+  - ポスターではなく、よく組まれた扉のように静かに。余白と「霧と光」に絵を任せる
+  - 地は「紙」。背景の fog.jpg はサイトの「霧と光」のシェーダをそのまま撮った一枚（撮り方は render.mjs の冒頭）
+  - 氏名は中央より右に小さな縦組の一列（ヒーローの控えめな「印」と同じ扱い）、その左に肩書き。ルビは小さく淡く
+  - 構図は3案（中央より右の一列／中央の扉／右下寄せ）を比べてこの案にした
+  - 肩書き・sasaki.dev・見出しは小さく、罫は細く。朱は肩書きの頭の小さな罫（落款）一本だけ
+  - 氏名と肩書きは正方形に切り抜かれても残るよう中央 630px 幅（x 285–915）に、その他も中央 1000×520 に収める
 -->
 <html lang="ja">
   <head>
@@ -25,8 +24,8 @@
       :root {
         --ink: #0c2340;
         --accent: #b0463c;
-        --rule: color-mix(in srgb, var(--ink) 26%, transparent);
-        --sub: color-mix(in srgb, var(--ink) 58%, transparent);
+        --rule: color-mix(in srgb, var(--ink) 20%, transparent);
+        --sub: color-mix(in srgb, var(--ink) 50%, transparent);
         --mono: 'IBM Plex Mono', ui-monospace, monospace;
       }
       * {
@@ -50,9 +49,10 @@
       }
       .card > * {
         position: absolute;
+        margin: 0;
       }
 
-      /* ---------- 罫 ---------- */
+      /* ---------- 罫（下は寸法線：両端に目盛り） ---------- */
       .rule {
         left: 72px;
         right: 72px;
@@ -65,14 +65,13 @@
       .rule--bottom {
         top: 566px;
       }
-      /* 下の罫は寸法線：両端に目盛り */
       .rule--bottom::before,
       .rule--bottom::after {
         content: '';
         position: absolute;
-        top: -6px;
+        top: -4px;
         width: 1px;
-        height: 13px;
+        height: 9px;
         background: var(--rule);
       }
       .rule--bottom::before {
@@ -84,87 +83,92 @@
 
       /* ---------- 氏名（縦組・ルビ） ---------- */
       .name {
-        top: 104px;
-        left: 50%;
-        transform: translateX(-50%);
-        margin: 0;
         writing-mode: vertical-rl;
-        font-size: 70px;
+        font-size: 38px;
         line-height: 1;
         font-weight: 500;
-        letter-spacing: 0.14em;
-        color: color-mix(in srgb, var(--ink) 92%, transparent);
+        letter-spacing: 0.24em;
+        color: color-mix(in srgb, var(--ink) 84%, transparent);
         font-feature-settings: normal;
         white-space: nowrap;
       }
       .name__gap {
         display: inline-block;
         block-size: 0;
-        inline-size: 0.42em;
+        inline-size: 0.5em;
       }
       .name rt {
         font-family: var(--mono);
-        font-size: 0.27em;
-        letter-spacing: 0.34em;
+        font-size: 0.3em;
+        letter-spacing: 0.36em;
         font-weight: 400;
-        color: var(--sub);
+        color: color-mix(in srgb, var(--ink) 42%, transparent);
         font-feature-settings: normal;
       }
-      /* 落款：肩書きの頭に朱の短い罫を一本（ヒーローの .hero__rule と同じ置き方） */
-      .seal {
-        top: 174px;
-        right: calc(50% + 81px);
-        width: 28px;
-        height: 2px;
-        background: var(--accent);
-      }
 
-      /* ---------- 肩書き（縦組、氏名の左） ---------- */
+      /* ---------- 肩書き（縦組） ---------- */
       .role {
-        top: 200px;
-        right: calc(50% + 72px);
         writing-mode: vertical-rl;
-        margin: 0;
-        font-size: 23px;
-        line-height: 1.9;
-        letter-spacing: 0.08em;
-        color: color-mix(in srgb, var(--ink) 80%, transparent);
+        font-size: 15px;
+        line-height: 2;
+        letter-spacing: 0.14em;
+        color: color-mix(in srgb, var(--ink) 70%, transparent);
         font-feature-settings: normal;
       }
       .role span {
         display: block;
       }
+      /* 落款：肩書きの頭に朱の小さな罫を一本（ヒーローの .hero__rule と同じ置き方） */
+      .seal {
+        width: 18px;
+        height: 1.5px;
+        background: var(--accent);
+      }
 
       /* ---------- 右上の見出し（ページ別） ---------- */
       .label {
-        top: 104px;
+        top: 100px;
         right: 120px;
         writing-mode: vertical-rl;
-        font-size: 40px;
+        font-size: 19px;
         line-height: 1;
-        letter-spacing: 0.3em;
+        letter-spacing: 0.4em;
         font-weight: 500;
-        color: color-mix(in srgb, var(--ink) 88%, transparent);
+        color: color-mix(in srgb, var(--ink) 76%, transparent);
       }
       .label small {
         display: block;
-        margin-inline-start: 14px;
+        margin-inline-start: 9px;
         font-family: var(--mono);
-        font-size: 13px;
-        letter-spacing: 0.3em;
+        font-size: 9px;
+        letter-spacing: 0.34em;
         color: var(--sub);
-        writing-mode: vertical-rl;
       }
 
       /* ---------- sasaki.dev ---------- */
       .domain {
         right: 120px;
-        top: 524px;
+        top: 536px;
         font-family: var(--mono);
-        font-size: 22px;
-        letter-spacing: 0.08em;
+        font-size: 15px;
+        letter-spacing: 0.12em;
         line-height: 1;
-        color: color-mix(in srgb, var(--ink) 78%, transparent);
+        color: color-mix(in srgb, var(--ink) 64%, transparent);
+      }
+
+      /* ===== 構図：中央より右に縦一列（ヒーローと同じく、左に文、右に氏名の列） ===== */
+      .name {
+        top: 150px;
+        left: 712px;
+      }
+      .seal {
+        top: 172px;
+        left: 656px;
+      }
+      .role {
+        top: 190px;
+        right: calc(1200px - 704px);
+        letter-spacing: 0.06em;
       }
     </style>
   </head>
@@ -176,8 +180,8 @@
       <h1 class="name" aria-label="佐々木 雄司">
         <ruby>佐々木<rt>SASAKI</rt></ruby><span class="name__gap"></span><ruby>雄司<rt>YUJI</rt></ruby>
       </h1>
-      <span class="seal"></span>
 
+      <span class="seal"></span>
       <p class="role"><span>研究者・経営コンサルタント</span><span>教育工学</span></p>
 
       <div class="label" id="label" hidden></div>
