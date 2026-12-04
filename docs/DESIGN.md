@@ -284,8 +284,9 @@ Newt 終了（2026年10月）前に実施済み。実装は
   Lighthouse Performance 90 以上の維持
 - `npm run build` が通ること（Node 24）
 - **デプロイは Cloudflare Pages**（`nuxt generate` 相当の静的出力）。Pages のビルド環境は
-  **Build system version v3**、環境変数 **`NODE_VERSION=24`**（Production / Preview の**両方**。
-  PR のプレビューは Preview 側の変数を使う）、Build command は **`npm run generate`**
+  **Build system version v3**。Node のバージョンはリポジトリの `.node-version`（24）で決める。
+  ダッシュボードに環境変数 **`NODE_VERSION` を置かないこと**（ファイルより優先され、
+  かつて残っていた `v16.13.1` が原因でビルドが落ち続けた）。Build command は **`npm run generate`**
   （`nuxt generate` 直書きは不可。ビルド環境に nuxt がグローバルに無い）、
   出力ディレクトリは **`dist`** にすること（Framework preset「Nuxt.js」の既定値のまま）。
   Pages 上では Nitro が `CF_PAGES` を検出して `cloudflare-pages-static` で `dist/` に出力し、
