@@ -102,35 +102,22 @@
 <script setup lang="ts">
 const { $localize } = useNuxtApp()
 
+usePageMeta({
+  path: '/contact',
+  image: OG_IMAGES.contact,
+  title: { ja: '連絡 — 佐々木 雄司', en: 'Contact — Yuji Sasaki' },
+  description: {
+    ja: '佐々木 雄司への連絡先。メール（yuji@sasaki.dev）と各種SNS。',
+    en: 'Contact Yuji Sasaki by email (yuji@sasaki.dev) or on social media.'
+  }
+})
 useHead({
-  title: $localize('連絡 - 佐々木 雄司', 'Contact - SASAKI, Yuji'),
-  htmlAttrs: {
-    lang: $localize('ja', 'en'),
-    prefix:
-      'og: http://ogp.me/ns# fb: http://ogp.me/ns/fb# article: http://ogp.me/ns/article#'
-  },
   meta: [
-    ...descriptionMeta($localize('佐々木 雄司への連絡先。メール（yuji@sasaki.dev）と各種SNS。', 'Contact Yuji Sasaki by email (yuji@sasaki.dev) or on social media.')),
     {
-      name: 'author',
-      content: $localize('佐々木 雄司', 'SASAKI, Yuji')
-    },
-    {
+      key: 'keywords',
       name: 'keywords',
       content:
         '佐々木,雄司,Yuji,Sasaki,関西学院,慶應義塾大学,プログラマ,ソフトウェア,孫正義育英財団,Swift,プログラミング,Human-Computer Interaction,UI,User Interface,UX,教育工学,Kwansei Gakuin, Keio University, Programmer, Software, ユーザインタフェース, Masa-son Foundation, Programming, Creativity, Computational Thinking, 創造性, WWDC, Twitter, Qiita, GitHub, Email, Facebook'
-    },
-    {
-      property: 'og:title',
-      content: $localize('連絡 - 佐々木 雄司', 'Contact - SASAKI, Yuji')
-    },
-    {
-      property: 'og:type',
-      content: 'article'
-    },
-    {
-      property: 'og:url',
-      content: 'https://sasaki.dev/contact'
     }
   ]
 })

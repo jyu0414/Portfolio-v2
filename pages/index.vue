@@ -18,35 +18,21 @@
 </template>
 
 <script setup lang="ts">
-const { $localize } = useNuxtApp()
+usePageMeta({
+  path: '/',
+  title: { ja: '佐々木 雄司 — Yuji Sasaki', en: 'Yuji Sasaki — 佐々木 雄司' },
+  description: {
+    ja: SITE_DESCRIPTION.ja,
+    en: SITE_DESCRIPTION.en
+  }
+})
 useHead({
-  title: $localize('佐々木 雄司', 'SASAKI, Yuji'),
-  htmlAttrs: {
-    lang: $localize('ja', 'en'),
-    prefix: 'og: http://ogp.me/ns# fb: http://ogp.me/ns/fb# website: http://ogp.me/ns/website#'
-  },
   meta: [
-    ...descriptionMeta($localize(SITE_DESCRIPTION.ja, SITE_DESCRIPTION.en)),
     {
-      name: 'author',
-      content: $localize('佐々木 雄司', 'SASAKI, Yuji')
-    },
-    {
+      key: 'keywords',
       name: 'keywords',
       content:
         '佐々木,雄司,Yuji,Sasaki,関西学院,慶應義塾大学,プログラマ,ソフトウェア,孫正義育英財団,Swift,プログラミング,Human-Computer Interaction,UI,User Interface,UX,教育工学,Kwansei Gakuin, Keio University, Programmer, Software, ユーザインタフェース, Masa-son Foundation, Programming, Creativity, Computational Thinking, 創造性, WWDC'
-    },
-    {
-      property: 'og:title',
-      content: $localize('佐々木 雄司', 'SASAKI, Yuji')
-    },
-    {
-      property: 'og:type',
-      content: 'website'
-    },
-    {
-      property: 'og:url',
-      content: 'https://sasaki.dev/'
     }
   ]
 })
